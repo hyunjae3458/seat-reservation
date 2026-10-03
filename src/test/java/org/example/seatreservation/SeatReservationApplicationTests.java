@@ -3,6 +3,7 @@ package org.example.seatreservation;
 import java.sql.Connection;
 import javax.sql.DataSource;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
+@DisplayName("PostgreSQL 연결 검증")
 class SeatReservationApplicationTests {
 
     private static final Logger log = LoggerFactory.getLogger(SeatReservationApplicationTests.class);
@@ -26,6 +28,7 @@ class SeatReservationApplicationTests {
     private Environment environment;
 
     @Test
+    @DisplayName("PostgreSQL 연결과 READ COMMITTED 적용을 검증하고 세션 시간대를 기록한다")
     void connectsToPostgresWithReadCommitted() throws Exception {
         try (var connection = dataSource.getConnection()) {
             assertEquals("PostgreSQL", connection.getMetaData().getDatabaseProductName());
