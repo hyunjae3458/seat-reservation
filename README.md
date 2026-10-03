@@ -1,7 +1,7 @@
 # Mailplug Seat Reservation
 
 Java · Spring Boot · PostgreSQL 기반 좌석 선점 및 결제 이벤트 처리 과제.
-Spring Boot와 PostgreSQL 연결 및 업무 테이블 8개의 스키마·제약 검증을 완료했다. 애플리케이션 API는 아직 구현하지 않았다.
+업무 테이블 8개와 좌석 조회·다중 좌석 선점·요청 멱등성을 구현했다. 선점 취소와 결제 이벤트 처리는 다음 구현 범위다.
 
 ## PostgreSQL 실행
 
@@ -109,28 +109,100 @@ Flyway 의존성은 제거했다. 전환 전 생성된 `flyway_schema_history`�
 테스트 프로세스가 강제 종료되면 임시 스키마가 남을 수 있다.
 
 자세한 테이블 관계·제약의 범위·미결 항목은 [스키마 설계](docs/SCHEMA.md)에 정리한다.
-현재 테스트는 DB 제약 검증이며 좌석 선점 API의 동시성·원자성 검증은 이후 기능 구현에 포함한다.
+DatabaseSchemaTests는 DB 제약 검증이며 선점 API의 동시성·원자성은 아래 HoldIntegrationTests에서 별도로 검증한다.
 
 2026-10-03 DB-01 검증: `./gradlew clean build --console=plain` 성공, 스키마 테스트 21개와 연결 테스트 1개 통과.
 이전 개발 DB의 두 테이블 추가 적용 전후 기존 6개 테이블 및 Flyway 이력의 테이블 식별자·행 수·행 내용 해시가 동일했다.
 실제 환불 실행·배치·작업자는 구현하지 않는다. 후속 조치 테이블의 존재나 COMPLETED 테스트 데이터는 실제 환불 실행을 뜻하지 않는다.
 
-## 중지와 데이터 보관
+## 좌석 조회와 선점 API (HOLD-01)
 
-```sh
-docker compose stop postgres
-docker compose start postgres
+사용자 ID는 입력을 신뢰하며 인증 기능은 제공하지 않는다. 내부 ID는 JSON 숫자다.
+`X-User-Id`와 `Idempotency-Key`는 1~128자 문자열이고 빈 값·공백만 있는 값·앞뒤 공백은 거절한다.
+대소문자를 구분하고 UUID 형식을 강제하지 않는다. 좌석 ID는 양수이며 빈 목록·중복 좌석을 거절한다.
+이 입력 제한과 헤더·응답 형식은 이번 구현 선택이며 사용자 검토 대상이다.
+
+| 요청 | 동작 |
+|---|---|
+| GET /performances/{performanceId}/seats | 좌석 ID·번호·현재 가용 상태·유효한 선점 만료 시각 조회 |
+| POST /holds | 요청한 좌석 전체 선점. X-User-Id와 Idempotency-Key 헤더 필수 |
+
+예시의 공연·좌석 ID는 실제 DB의 값으로 바꾼다. 공연·좌석 등록 API나 자동 데이터 삽입은 제공하지 않는다.
+빈 DB에서 확인할 데이터가 필요하면 아래 SQL을 직접 실행할 수 있다. 실행할 때마다 새 공연과 좌석 3개를 추가하며 기존 데이터는 삭제하지 않는다.
+
+```sql
+WITH added_performance AS (
+    INSERT INTO performance(name) VALUES ('테스트 공연') RETURNING id
+)
+INSERT INTO performance_seat(performance_id, seat_number, status)
+SELECT p.id, 'A' || n, 'AVAILABLE'
+FROM added_performance p CROSS JOIN generate_series(1, 3) AS n
+RETURNING performance_id, id, seat_number;
 ```
 
-데이터는 `postgres-data` 명명 볼륨에 보관한다. `docker compose down`은 컨테이너를 제거하지만 볼륨은 유지한다.
-`docker compose down -v`는 DB 데이터도 삭제하므로 초기화가 필요할 때만 사용한다.
-기존 데이터가 있으면 `.env`의 사용자·DB·비밀번호를 바꿔도 기존 DB 계정이 자동 변경되지 않는다.
+```sh
+curl http://localhost:8080/performances/1/seats
+curl -i -X POST http://localhost:8080/holds \
+  -H 'Content-Type: application/json' \
+  -H 'X-User-Id: user-a' \
+  -H 'Idempotency-Key: first-request' \
+  -d '{"performanceId":1,"seatIds":[1,2]}'
+```
 
-## 설계 기록
+성공 본문은 `holdId`, `performanceId`, 정렬한 `seatIds`, `status`, UTC Z 형식 `expiresAt`을 반환한다.
+최초 생성은 201, 같은 키·같은 내용의 성공 재조회는 200이다. 재전송 시 같은 선점 ID와 최초 만료 시각을 유지하고
+현재 상태를 반환한다. 만료 정리가 없어도 기한이 지난 HELD는 EXPIRED로 응답하며 DB 상태를 갱신하지 않는다.
+좌석 조회에서는 만료된 HELD를 AVAILABLE로 표시한다. 조회 결과는 그 시점의 정보이며 선점 성공을 보장하지 않는다.
+SOLD는 선점 기한이 지나도 SOLD로 유지한다.
 
-- [설계 결정](DECISIONS.md)
-- [트랜잭션별 처리 흐름](docs/TRANSACTION-FLOWS.md)
-- [AI 활용 기록](AI-USAGE.md)
+| HTTP | code | 요청 결과 보관 |
+|---|---|---|
+| 400 | INVALID_REQUEST | 형식 오류는 보관하지 않음 |
+| 404 | PERFORMANCE_NOT_FOUND, SEAT_NOT_FOUND | 유효한 선점 요청의 대상 부재는 거절 결과 보관. 조회 오류는 미보관 |
+| 409 | SEAT_PERFORMANCE_MISMATCH, SEAT_UNAVAILABLE | 거절 결과 보관, 동일 키의 재요청에 재사용 |
+| 409 | IDEMPOTENCY_KEY_REUSED | 기존 키를 다른 내용에 재사용. 기존 결과 보존 |
+| 503 | TEMPORARY_FAILURE | 잠금 대기 초과·DB 접근 실패 등. 최종 거절로 보관하지 않음 |
+| 500 | INTERNAL_ERROR | 정합성 오류 등. 전체 롤백, 새 최종 결과 보관 없음 |
 
-원본 과제 PDF와 개인 논의·정책 작업 기록은 로컬에서 관리하며 Git 추적에서 제외한다.
-업무 테스트·부하 측정 결과는 해당 기능 구현 후 추가한다.
+오류 본문은 `{"code":"SEAT_UNAVAILABLE","message":"요청한 좌석 전체를 선점할 수 없습니다."}` 형태다.
+성공·거절의 커밋 후 응답하며, DB 접속 실패나 응답 유실로 결과가 불명확하면 **같은 키·같은 내용**으로 재전송한다.
+서버 내부 자동 재시도는 하지 않는다. 기존 커밋 결과를 먼저 재사용하며 롤백된 요청은 당시 가용성을 다시 판단한다.
+
+설정 파일을 수정하지 않고 실행 환경변수 또는 Spring 속성으로 다음 기본값을 변경할 수 있다.
+
+| Spring 속성 | 환경변수 | 기본값 |
+|---|---|---|
+| reservation.hold-duration | RESERVATION_HOLD_DURATION | 5m |
+| reservation.lock-wait | RESERVATION_LOCK_WAIT | 3s |
+
+잠금 대기는 트랜잭션 내부의 PostgreSQL `lock_timeout`으로 제한한다. 개별 잠금 획득 대기의 한도이며 전체 HTTP 처리시간 한도는 아니다.
+공유 DB의 `(user_id, idempotency_key)` PK와 `INSERT ... ON CONFLICT DO NOTHING`으로 같은 키를 조정한다.
+다음 문장의 새 스냅샷에서 기존 결과를 읽고, 신규 요청만 `ORDER BY id FOR UPDATE`로 좌석을 잠근다.
+잠금 후 `clock_timestamp()`를 읽어 기한을 계산한다. 만료된 좌석의 이전 선점은 일반 조회하며 변경 잠금을 얻거나 상태를 정리하지 않는다.
+5개 도메인 저장소는 `JpaRepository`를 상속한다. 기본 저장·조회는 Spring Data JPA에 맡기고 요청 키 INSERT와 좌석 잠금은 네이티브 `@Query`로 선언한다.
+서비스의 `@Transactional`이 READ COMMITTED 범위를 지정하고, 공통 `PersistenceConfiguration`의 `JpaTransactionManager`가 커밋·롤백을 관리한다.
+DB 시각과 lock_timeout 설정만 `DatabaseOperations`의 JDBC를 사용하며 같은 DataSource의 트랜잭션에 참여한다. 서비스에서 EntityManager를 직접 생성하지 않는다.
+
+`HoldIntegrationTests`는 실제 PostgreSQL의 고유 `hold01_test_*` 스키마에서 Spring MVC 요청과 서비스 트랜잭션을 검증한다.
+동시 동일 키·다른 내용, 겹치는 좌석 집합, 커밋/롤백 대기, 503 후 재시도, 중간 저장 오류의 전체 롤백,
+만료 직전·경계, 이전 선점 잠금과의 분리, 다른 서비스 인스턴스의 결과 재사용을 확인한다. 테스트마다 한글 @DisplayName을 작성했다.
+테스트의 소유 스키마만 정리하며 실제 업무 스키마를 초기화하지 않는다. 프로세스 강제 종료 시 임시 스키마가 남을 수 있다.
+
+2026-10-03 HOLD-01 검증: `./gradlew build --console=plain` 성공. 통합 테스트 25개 + 제약 21개 + 연결 1개 = **47개 통과**. JpaRepository·서비스 @Transactional 전환 후 커밋 실패 롤백 테스트를 포함해 재검증했다.
+실제 별도 서버 프로세스 재시작·배포나 결제 승인 경합을 검증한 것은 아니다. 다음 범위와 한계는 [NOT-DONE.md](NOT-DONE.md)를 따른다.
+
+### 클래스 역할과 패키지
+
+도메인별 패키지에 엔티티·DTO·enum·저장소·서비스를 분리했다. 엔티티는 JPA로 매핑하며 클래스·함수·생성자에 한글 설명 주석을 작성한다.
+
+| 구성 | 역할 |
+|---|---|
+| hold/HoldController·HoldService | 선점 HTTP 입력·응답, 요청 검증·재전송·가용성 판단·트랜잭션 관리 |
+| performanceseat/PerformanceSeatController·PerformanceSeatService | 공연 좌석 조회와 만료를 반영한 응답 |
+| 각 도메인의 repository | JpaRepository 기본 CRUD, 요청 키 조정과 좌석 잠금·조회 쿼리 |
+| 각 도메인의 entity | 공연·좌석·선점·요청 기록·원래 좌석 관계의 JPA 매핑 |
+| hold/config | 선점 기간·잠금 대기 설정과 바인딩 |
+| common/config/PersistenceConfiguration | JpaTransactionManager 공통 빈 등록 |
+| common/persistence/DatabaseOperations | 같은 트랜잭션에서 DB 시각 조회와 잠금 대기 설정 |
+| common/exception/ApiExceptionHandler | 서비스 실행·커밋 단계의 오류를 트랜잭션 종료 후 HTTP 응답으로 변환 |
+| common/exception·dto | 공통 예외·오류 코드·HTTP 오류 응답 |

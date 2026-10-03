@@ -1,0 +1,69 @@
+package org.example.seatreservation.hold.entity;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+import org.example.seatreservation.hold.enums.HoldStatus;
+
+/** seat_hold 테이블의 선점 소유자, 상태와 전체 생명주기 시각을 저장한다. */
+@Entity
+@Table(name = "seat_hold")
+public class SeatHold {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Column(name = "user_id", nullable = false, length = 128)
+    private String userId;
+    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20)
+    private HoldStatus status;
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+    @Column(name = "expires_at", nullable = false)
+    private Instant expiresAt;
+    @Column(name = "confirmed_at")
+    private Instant confirmedAt;
+    @Column(name = "user_cancelled_at")
+    private Instant userCancelledAt;
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    /** JPA가 저장된 선점을 복원할 때 사용한다. */
+    protected SeatHold() {}
+
+    /** 최초 생성 시각과 만료 시각이 고정된 새 선점을 만든다. */
+    public SeatHold(String userId, Instant createdAt, Instant expiresAt) {
+        this.userId = userId;
+        this.status = HoldStatus.HELD;
+        this.createdAt = createdAt;
+        this.expiresAt = expiresAt;
+        this.updatedAt = createdAt;
+    }
+
+    /** 저장 상태를 변경하지 않고 관측 시각에 유효한 선점 상태를 계산한다. */
+    public HoldStatus effectiveStatus(Instant observedAt) {
+        return status == HoldStatus.HELD && !observedAt.isBefore(expiresAt) ? HoldStatus.EXPIRED : status;
+    }
+
+    /** 선점 ID을 반환한다. */
+    public Long getId() { return id; }
+
+    /** 선점한 사용자 ID을 반환한다. */
+    public String getUserId() { return userId; }
+
+    /** 저장된 선점 상태을 반환한다. */
+    public HoldStatus getStatus() { return status; }
+
+    /** 최초 생성 시각을 반환한다. */
+    public Instant getCreatedAt() { return createdAt; }
+
+    /** 최초 만료 시각을 반환한다. */
+    public Instant getExpiresAt() { return expiresAt; }
+
+    /** 확정 시각을 반환한다. */
+    public Instant getConfirmedAt() { return confirmedAt; }
+
+    /** 사용자 취소 시각을 반환한다. */
+    public Instant getUserCancelledAt() { return userCancelledAt; }
+
+    /** 마지막 변경 시각을 반환한다. */
+    public Instant getUpdatedAt() { return updatedAt; }
+
+}

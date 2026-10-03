@@ -1,1 +1,8 @@
 rootProject.name = 'seat-reservation'
+
+// macOS에서 Gradle의 완성형(NFC) 경로와 IntelliJ가 연 자모 분리형(NFD) 경로를 일치시킨다.
+// 프로젝트 위치에서 계산하므로 개인 절대 경로를 하드코딩하지 않는다.
+if (System.getProperty('os.name').startsWith('Mac')) {
+    rootProject.projectDir = new File(java.text.Normalizer.normalize(
+            settingsDir.absolutePath, java.text.Normalizer.Form.NFD))
+}
