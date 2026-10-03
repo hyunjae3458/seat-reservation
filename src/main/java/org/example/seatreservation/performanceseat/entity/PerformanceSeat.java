@@ -31,6 +31,14 @@ public class PerformanceSeat {
         this.currentHold = hold;
     }
 
+    /** 종료할 선점이 현재 소유한 HELD 좌석만 해제하고 재선점된 좌석은 보존한다. */
+    public void releaseFrom(SeatHold seatHold) {
+        if (status == SeatStatus.HELD && currentHold != null && currentHold.getId().equals(seatHold.getId())) {
+            status = SeatStatus.AVAILABLE;
+            currentHold = null;
+        }
+    }
+
     /** 공연 좌석 ID을 반환한다. */
     public Long getId() { return id; }
 

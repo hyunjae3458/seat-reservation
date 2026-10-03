@@ -67,6 +67,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.reset;
+import org.example.seatreservation.hold.service.HoldCancellationService;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -76,7 +78,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@DisplayName("HOLD-01 실제 PostgreSQL 선점 API와 동시성 검증")
+@DisplayName("HOLD-01·02 실제 PostgreSQL 선점 API와 동시성 검증")
 class HoldIntegrationTests {
     private static final String SCHEMA = "hold01_test_" + UUID.randomUUID().toString().replace("-", "");
 
@@ -94,6 +96,7 @@ class HoldIntegrationTests {
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
     @Autowired HoldService holdService;
+    @Autowired HoldCancellationService holdCancellationService;
     @Autowired HoldProperties holdProperties;
     @Autowired JpaTransactionManager jpaTransactionManager;
     @Autowired HoldRepository holdRepository;
@@ -786,6 +789,261 @@ class HoldIntegrationTests {
     /** 주어진 사용자·키·좌석으로 실제 선점 서비스를 호출한다. */
     private HoldResult create(String user, String key, Long... seats) {
         return holdService.create(user, key, new CreateHoldRequest(performance, List.of(seats)));
+    }
+
+    /** 사용자 취소는 좌석 전체를 해제하고 최초 시각과 생성 요청 이력을 보존한다. */
+    @Test
+    @DisplayName("취소와 반복 취소는 204이며 최초 취소 시각과 선점 관계·요청 이력을 보존한다")
+    void cancellationIsAtomicAndIdempotent() throws Exception {
+        // given
+        HoldResponse holdResponse = create("owner", "key", a, b).hold();
+        // when
+        mockMvc.perform(delete("/holds/{id}", holdResponse.holdId()).header("X-User-Id", "owner"))
+                .andExpect(status().isNoContent());
+        Instant instant = time("user_cancelled_at", holdResponse.holdId());
+        Instant updatedAt = time("updated_at", holdResponse.holdId());
+        mockMvc.perform(delete("/holds/{id}", holdResponse.holdId()).header("X-User-Id", "owner"))
+                .andExpect(status().isNoContent());
+        // then
+        assertEquals("AVAILABLE", seatState(a));
+        assertEquals("AVAILABLE", seatState(b));
+        assertEquals(0, number("SELECT count(*) FROM performance_seat WHERE current_hold_id IS NOT NULL"));
+        assertEquals(instant, time("user_cancelled_at", holdResponse.holdId()));
+        assertEquals(updatedAt, time("updated_at", holdResponse.holdId()));
+        assertEquals(HoldStatus.CANCELLED, create("owner", "key", a, b).hold().status());
+        assertEquals(holdResponse.expiresAt(), time("expires_at", holdResponse.holdId()));
+        assertEquals(2, count("hold_seat"));
+        assertEquals(1, count("hold_request"));
+    }
+
+    /** 사용자 취소는 결제 제공자의 취소 완료를 의미하지 않는다. */
+    @Test
+    @DisplayName("대기 결제가 있는 선점을 취소해도 결제 상태는 PENDING을 유지한다")
+    void cancellationLeavesPendingPaymentUntouched() {
+        // given
+        HoldResponse holdResponse = create("owner", "key", a).hold();
+        jdbcTemplate.update("INSERT INTO payment(hold_id,status,created_at,updated_at) VALUES (?,'PENDING',now(),now())", holdResponse.holdId());
+        // when
+        holdCancellationService.cancel("owner", holdResponse.holdId());
+        // then
+        assertEquals("PENDING", jdbcTemplate.queryForObject("SELECT status FROM payment", String.class));
+        assertEquals("AVAILABLE", seatState(a));
+    }
+
+    /** 소유자·존재·입력·확정 상태 검증의 거절은 기존 정보를 변경하지 않는다. */
+    @Test
+    @DisplayName("타인·없는 선점·잘못된 입력·판매 확정 선점의 취소를 거절한다")
+    void invalidCancellationDoesNotMutate() throws Exception {
+        // given
+        HoldResponse holdResponse = create("owner", "key", a).hold();
+        // when & then
+        mockMvc.perform(delete("/holds/{id}", holdResponse.holdId()).header("X-User-Id", "other")).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/holds/{id}", Long.MAX_VALUE).header("X-User-Id", "owner")).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/holds/0").header("X-User-Id", "owner")).andExpect(status().isBadRequest());
+        mockMvc.perform(delete("/holds/{id}", holdResponse.holdId())).andExpect(status().isBadRequest());
+        mockMvc.perform(delete("/holds/{id}", holdResponse.holdId()).header("X-User-Id", " owner")).andExpect(status().isBadRequest());
+        assertEquals("HELD", seatState(a));
+        // given
+        jdbcTemplate.update("UPDATE seat_hold SET status='CONFIRMED', confirmed_at=now()");
+        jdbcTemplate.update("UPDATE performance_seat SET status='SOLD' WHERE id=?", a);
+        // when & then
+        mockMvc.perform(delete("/holds/{id}", holdResponse.holdId()).header("X-User-Id", "owner"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("HOLD_ALREADY_CONFIRMED"));
+        assertEquals(0, number("SELECT count(*) FROM seat_hold WHERE user_cancelled_at IS NOT NULL"));
+        assertEquals("SOLD", seatState(a));
+    }
+
+    /** 정확한 만료 경계의 취소는 만료와 취소 의도를 함께 남긴다. */
+    @Test
+    @DisplayName("정확한 만료 시각의 취소는 EXPIRED와 최초 취소 의도를 함께 보존한다")
+    void cancellationAtExpiryKeepsExpiredStatus() {
+        // given
+        HoldResponse holdResponse = create("owner", "key", a).hold();
+        doReturn(holdResponse.expiresAt()).when(databaseOperations).now();
+        // when
+        holdCancellationService.cancel("owner", holdResponse.holdId());
+        // then
+        assertEquals("EXPIRED", jdbcTemplate.queryForObject("SELECT status FROM seat_hold", String.class));
+        assertEquals(holdResponse.expiresAt(), time("user_cancelled_at", holdResponse.holdId()));
+        assertEquals("AVAILABLE", seatState(a));
+    }
+
+
+
+
+
+    /** 재선점된 좌석과 아직 이전 선점 소유인 좌석을 구분해 정리한다. */
+    @Test
+    @DisplayName("만료 후 사용자 취소는 다른 선점으로 넘어간 좌석을 해제하지 않는다")
+    void cancelPreservesNewOwner() {
+        // given
+        HoldResponse oldHoldResponse = create("old", "key", a, b).hold();
+        doReturn(oldHoldResponse.expiresAt()).when(databaseOperations).now();
+        HoldResponse newHoldResponse = create("new", "key", a).hold();
+        // when
+        holdCancellationService.cancel("old", oldHoldResponse.holdId());
+        // then
+        assertEquals(newHoldResponse.holdId(), number("SELECT current_hold_id FROM performance_seat WHERE id=?", a));
+        assertEquals("HELD", seatState(a));
+        assertEquals("AVAILABLE", seatState(b));
+        assertEquals(3, count("hold_seat"));
+    }
+
+    /** 취소와 신규 선점은 좌석 잠금 아래 전체 집합 단위로 경합한다. */
+    @Test
+    @DisplayName("취소와 역순 다중 좌석 재선점이 경합해도 부분 선점과 소유 유실이 없다")
+    void cancellationRacesWithCreation() throws Exception {
+        // given
+        HoldResponse holdResponse = create("old", "key", a, b).hold();
+        // when
+        List<HoldResult> holdResults = race(2, index -> {
+            if (index == 0) {
+                holdCancellationService.cancel("old", holdResponse.holdId());
+                return HoldResult.success(holdResponse, false);
+            }
+            return create("new", "key", b, a);
+        });
+        // then
+        HoldResult holdResult = holdResults.get(1);
+        if (holdResult.hold() != null) {
+            assertEquals(2, number("SELECT count(*) FROM performance_seat WHERE current_hold_id=?", holdResult.hold().holdId()));
+        } else {
+            assertEquals(ErrorCode.SEAT_UNAVAILABLE, holdResult.error());
+            assertEquals("AVAILABLE", seatState(a));
+            assertEquals("AVAILABLE", seatState(b));
+        }
+        assertEquals(0, number("SELECT count(*) FROM performance_seat WHERE current_hold_id=?", holdResponse.holdId()));
+    }
+
+
+
+    /** 잠금 해제 후 읽은 시각으로 만료 여부를 판단한다. */
+    @Test
+    @DisplayName("취소는 좌석 잠금 대기 후 시각을 읽어 EXPIRED와 취소 의도를 저장한다")
+    void cancellationReadsTimeAfterSeatLock() throws Exception {
+        // given
+        HoldResponse holdResponse = create("owner", "key", a).hold();
+        doReturn(holdResponse.expiresAt().minusNanos(1000)).when(databaseOperations).now();
+        Future<?> future;
+        try (Connection connection = lockedSeat(a)) {
+            int blocker;
+            try (var statement = connection.createStatement(); var resultSet = statement.executeQuery("SELECT pg_backend_pid()")) {
+                assertTrue(resultSet.next());
+                blocker = resultSet.getInt(1);
+            }
+            // when
+            future = workers.submit(() -> holdCancellationService.cancel("owner", holdResponse.holdId()));
+            awaitBlockedBy(blocker);
+            doReturn(holdResponse.expiresAt()).when(databaseOperations).now();
+            connection.rollback();
+        }
+        future.get(5, TimeUnit.SECONDS);
+        // then
+        assertEquals("EXPIRED", jdbcTemplate.queryForObject("SELECT status FROM seat_hold", String.class));
+        assertEquals(holdResponse.expiresAt(), time("user_cancelled_at", holdResponse.holdId()));
+    }
+
+    /** 한 좌석의 해제 실패가 취소 상태와 다른 좌석까지 롤백하는지 확인한다. */
+    @Test
+    @DisplayName("좌석 해제 실패는 취소와 전체 좌석 변경을 롤백하고 재시도할 수 있다")
+    void releaseFailureRollsBackCancellation() {
+        // given
+        HoldResponse holdResponse = create("owner", "key", a, b).hold();
+        jdbcTemplate.execute("ALTER TABLE performance_seat ADD CONSTRAINT release_failure CHECK (id <> " + b + " OR status <> 'AVAILABLE')");
+        try {
+            // when & then
+            assertThrows(RuntimeException.class, () -> holdCancellationService.cancel("owner", holdResponse.holdId()));
+            assertEquals("HELD", jdbcTemplate.queryForObject("SELECT status FROM seat_hold", String.class));
+            assertEquals(0, number("SELECT count(*) FROM seat_hold WHERE user_cancelled_at IS NOT NULL"));
+            assertEquals("HELD", seatState(a));
+            assertEquals("HELD", seatState(b));
+        } finally {
+            jdbcTemplate.execute("ALTER TABLE performance_seat DROP CONSTRAINT release_failure");
+        }
+        // when
+        holdCancellationService.cancel("owner", holdResponse.holdId());
+        // then
+        assertEquals("AVAILABLE", seatState(a));
+        assertEquals("AVAILABLE", seatState(b));
+    }
+
+    /** 같은 선점의 동시 취소는 선점 행 잠금으로 직렬화한다. */
+    @Test
+    @DisplayName("같은 선점의 동시 취소는 모두 성공하고 최초 취소 시각과 좌석 해제를 보존한다")
+    void concurrentCancellationsShareOneTransition() throws Exception {
+        // given
+        HoldResponse holdResponse = create("owner", "key", a, b).hold();
+        Instant instant = holdResponse.expiresAt().minusNanos(1000);
+        doReturn(instant).when(databaseOperations).now();
+        // when
+        race(6, index -> {
+            holdCancellationService.cancel("owner", holdResponse.holdId());
+            return HoldResult.success(holdResponse, false);
+        });
+        // then
+        assertEquals("CANCELLED", jdbcTemplate.queryForObject("SELECT status FROM seat_hold", String.class));
+        assertEquals(instant, time("user_cancelled_at", holdResponse.holdId()));
+        assertEquals(instant, time("updated_at", holdResponse.holdId()));
+        assertEquals("AVAILABLE", seatState(a));
+        assertEquals("AVAILABLE", seatState(b));
+        assertEquals(2, count("hold_seat"));
+    }
+
+    /** 잠금 시간 초과는 취소 의도를 남기지 않고 잠금 해제 후 재시도를 허용한다. */
+    @Test
+    @DisplayName("취소의 좌석 잠금 시간 초과는 503과 전체 롤백이며 재요청으로 취소할 수 있다")
+    void cancellationLockTimeoutIsRetryable() throws Exception {
+        // given
+        HoldResponse holdResponse = create("owner", "key", a, b).hold();
+        holdProperties.setLockWait(Duration.ofMillis(100));
+        try (Connection connection = lockedSeat(b)) {
+            // when & then
+            mockMvc.perform(delete("/holds/{id}", holdResponse.holdId()).header("X-User-Id", "owner"))
+                    .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("TEMPORARY_FAILURE"));
+            assertEquals(0, number("SELECT count(*) FROM seat_hold WHERE user_cancelled_at IS NOT NULL"));
+            assertEquals("HELD", seatState(a));
+            assertEquals("HELD", seatState(b));
+            connection.rollback();
+        }
+        // when
+        holdCancellationService.cancel("owner", holdResponse.holdId());
+        // then
+        assertEquals("AVAILABLE", seatState(a));
+        assertEquals("AVAILABLE", seatState(b));
+    }
+
+    /** 선점 행 잠금 대기 중 확정되면 잠금 획득 후 최신 상태를 기준으로 거절한다. */
+    @Test
+    @DisplayName("선점 행 잠금 대기 중 확정이 커밋되면 취소는 최신 CONFIRMED를 보고 거절한다")
+    void cancellationSeesConfirmationCommittedWhileWaiting() throws Exception {
+        // given: 결제 서비스 대신 별도 트랜잭션으로 확정 상태 전이를 재현한다.
+        HoldResponse holdResponse = create("owner", "key", a).hold();
+        Future<?> future;
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try (var preparedStatement = connection.prepareStatement("UPDATE seat_hold SET status='CONFIRMED', confirmed_at=now() WHERE id=?")) {
+                preparedStatement.setLong(1, holdResponse.holdId());
+                preparedStatement.executeUpdate();
+            }
+            int blocker;
+            try (var statement = connection.createStatement(); var resultSet = statement.executeQuery("SELECT pg_backend_pid()")) {
+                assertTrue(resultSet.next());
+                blocker = resultSet.getInt(1);
+            }
+            // when
+            future = workers.submit(() -> mockMvc.perform(delete("/holds/{id}", holdResponse.holdId()).header("X-User-Id", "owner"))
+                    .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("HOLD_ALREADY_CONFIRMED")));
+            awaitBlockedBy(blocker);
+            try (var preparedStatement = connection.prepareStatement("UPDATE performance_seat SET status='SOLD' WHERE id=?")) {
+                preparedStatement.setLong(1, a);
+                preparedStatement.executeUpdate();
+            }
+            connection.commit();
+        }
+        future.get(5, TimeUnit.SECONDS);
+        // then
+        assertEquals("SOLD", seatState(a));
+        assertEquals(0, number("SELECT count(*) FROM seat_hold WHERE user_cancelled_at IS NOT NULL"));
     }
 
     /** 선점 생성 HTTP 요청의 헤더와 JSON 본문을 구성한다. */

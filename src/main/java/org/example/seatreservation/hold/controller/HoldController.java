@@ -1,6 +1,9 @@
 package org.example.seatreservation.hold.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.example.seatreservation.hold.service.HoldCancellationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,6 +20,15 @@ import org.example.seatreservation.hold.service.HoldService;
 @RequiredArgsConstructor
 public class HoldController {
     private final HoldService holdService;
+    private final HoldCancellationService holdCancellationService;
+
+    /** 소유자의 선점을 취소하며 최초 요청과 반복 요청 모두 본문 없는 성공을 반환한다. */
+    @DeleteMapping("/holds/{holdId}")
+    public ResponseEntity<Void> cancel(@RequestHeader("X-User-Id") String userId,
+                                      @PathVariable long holdId) {
+        holdCancellationService.cancel(userId, holdId);
+        return ResponseEntity.noContent().build();
+    }
 
     /** 사용자·요청 키·대상 좌석을 받아 신규 생성 또는 재전송 결과를 반환한다. */
     @PostMapping("/holds")

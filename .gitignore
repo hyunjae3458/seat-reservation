@@ -24,3 +24,8 @@ out/
 .data/
 *.dump
 
+
+# Submission documents stay local until final submission
+/README.md
+/AI-USAGE.md
+/NOT-DONE.md

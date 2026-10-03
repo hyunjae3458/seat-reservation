@@ -42,6 +42,14 @@ public class SeatHold {
         return status == HoldStatus.HELD && !observedAt.isBefore(expiresAt) ? HoldStatus.EXPIRED : status;
     }
 
+    /** 최초 사용자 취소 의도를 남기고 이미 만료된 권리의 상태는 EXPIRED로 보존한다. */
+    public void cancelByUser(Instant instant) {
+        if (userCancelledAt != null || status == HoldStatus.CANCELLED) return;
+        status = effectiveStatus(instant) == HoldStatus.EXPIRED ? HoldStatus.EXPIRED : HoldStatus.CANCELLED;
+        userCancelledAt = instant;
+        updatedAt = instant;
+    }
+
     /** 선점 ID을 반환한다. */
     public Long getId() { return id; }
 

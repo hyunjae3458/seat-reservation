@@ -12,6 +12,14 @@ public interface PerformanceSeatRepository extends JpaRepository<PerformanceSeat
     @Query(value = "SELECT * FROM performance_seat WHERE id IN (:ids) ORDER BY id FOR UPDATE", nativeQuery = true)
     List<PerformanceSeat> lockSeats(@Param("ids") List<Long> ids);
 
+    /** 원래 선점 대상 좌석을 오름차순으로 잠그되 다른 선점 행에는 잠금을 전파하지 않는다. */
+    @Query(value = """
+            SELECT * FROM performance_seat WHERE id IN
+            (SELECT performance_seat_id FROM hold_seat WHERE hold_id = :holdId)
+            ORDER BY id FOR UPDATE
+            """, nativeQuery = true)
+    List<PerformanceSeat> lockByHoldId(@Param("holdId") long holdId);
+
     /** 공연 좌석과 현재 소유 선점을 함께 조회하여 좌석 ID 순서대로 반환한다. */
     @Query("""
             select s from PerformanceSeat s left join fetch s.currentHold
