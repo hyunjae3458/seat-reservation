@@ -1,13 +1,60 @@
 package org.example.seatreservation;
 
+import java.sql.Connection;
+import javax.sql.DataSource;
+
 import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.env.Environment;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 class SeatReservationApplicationTests {
 
-    @Test
-    void contextLoads() {
-    }
+    private static final Logger log = LoggerFactory.getLogger(SeatReservationApplicationTests.class);
 
+    @Autowired
+    private DataSource dataSource;
+
+    @Autowired
+    private Environment environment;
+
+    @Test
+    void connectsToPostgresWithReadCommitted() throws Exception {
+        try (var connection = dataSource.getConnection()) {
+            assertEquals("PostgreSQL", connection.getMetaData().getDatabaseProductName());
+            connection.setReadOnly(true);
+            connection.setAutoCommit(false);
+            try {
+                try (var statement = connection.createStatement();
+                     var result = statement.executeQuery("""
+                             SELECT 1 AS probe, current_database() AS database_name,
+                                    current_user AS database_user,
+                                    current_setting('transaction_isolation') AS isolation_level,
+                                    current_setting('TimeZone') AS session_timezone
+                             """)) {
+                    assertTrue(result.next());
+                    assertEquals(1, result.getInt("probe"));
+                    assertEquals(connection.getCatalog(), result.getString("database_name"));
+                    assertEquals(environment.getRequiredProperty("spring.datasource.username"),
+                            result.getString("database_user"));
+                    assertEquals("read committed", result.getString("isolation_level"));
+                    assertEquals(Connection.TRANSACTION_READ_COMMITTED, connection.getTransactionIsolation());
+                    assertFalse(result.getString("session_timezone").isBlank());
+                    log.info("DB connection verified: database={}, user={}, isolation={}, timezone={}",
+                            result.getString("database_name"), result.getString("database_user"),
+                            result.getString("isolation_level"), result.getString("session_timezone"));
+                    assertFalse(result.next());
+                }
+            } finally {
+                connection.rollback();
+            }
+        }
+    }
 }
