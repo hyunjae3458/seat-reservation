@@ -1,0 +1,26 @@
+# Local credentials and machine settings
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea/
+*.iml
+.codex/
+.agents/
+
+# Build output
+.gradle/
+build/
+out/
+*.log
+
+# Assignment material and private working notes stay local
+/*.pdf
+/AGENTS.md
+/docs
+/DECISIONS.md
+
+# Local database files and dumps
+.data/
+*.dump
+
