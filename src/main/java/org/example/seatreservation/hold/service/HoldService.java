@@ -1,5 +1,6 @@
 package org.example.seatreservation.hold.service;
 
+import lombok.RequiredArgsConstructor;
 import java.time.Instant;
 import tools.jackson.databind.ObjectMapper;
 import org.example.seatreservation.holdrequest.entity.HoldRequestId;
@@ -31,6 +32,8 @@ import org.example.seatreservation.performanceseat.repository.PerformanceSeatRep
 
 /** 요청 멱등성, 전체 좌석 가용성 및 선점 생성을 하나의 트랜잭션으로 조정한다. */
 @Service
+// final 필드의 필수 의존성을 주입하는 생성자를 Lombok이 생성한다.
+@RequiredArgsConstructor
 public class HoldService {
     private final HoldRepository holdRepository;
     private final HoldRequestRepository holdRequestRepository;
@@ -40,20 +43,6 @@ public class HoldService {
     private final DatabaseOperations databaseOperations;
     private final HoldProperties holdProperties;
     private final ObjectMapper objectMapper;
-
-    /** 각 도메인의 저장소와 DB 시각·설정을 주입받아 READ COMMITTED 트랜잭션을 준비한다. */
-    public HoldService(HoldRepository holdRepository, HoldRequestRepository holdRequestRepository, PerformanceRepository performanceRepository,
-                       PerformanceSeatRepository performanceSeatRepository, HoldSeatRepository holdSeatRepository, DatabaseOperations databaseOperations,
-                       HoldProperties holdProperties, ObjectMapper objectMapper) {
-        this.holdRepository = holdRepository;
-        this.holdRequestRepository = holdRequestRepository;
-        this.performanceRepository = performanceRepository;
-        this.performanceSeatRepository = performanceSeatRepository;
-        this.holdSeatRepository = holdSeatRepository;
-        this.databaseOperations = databaseOperations;
-        this.holdProperties = holdProperties;
-        this.objectMapper = objectMapper;
-    }
 
     /** 입력 검증 후 요청 키·좌석 잠금을 확보하여 전체 선점 또는 업무 거절을 커밋한다. */
     @Transactional(isolation = Isolation.READ_COMMITTED)

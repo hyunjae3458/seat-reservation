@@ -1,5 +1,6 @@
 package org.example.seatreservation.common.persistence;
 
+import lombok.RequiredArgsConstructor;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -7,11 +8,10 @@ import org.springframework.stereotype.Repository;
 
 /** PostgreSQL의 트랜잭션별 잠금 대기 설정과 실제 DB 시각 조회를 담당한다. */
 @Repository
+// final 필드의 필수 의존성을 주입하는 생성자를 Lombok이 생성한다.
+@RequiredArgsConstructor
 public class DatabaseOperations {
     private final JdbcTemplate jdbcTemplate;
-
-    /** JPA 트랜잭션에 참여하는 JDBC 도구를 주입받는다. */
-    public DatabaseOperations(JdbcTemplate jdbcTemplate) { this.jdbcTemplate = jdbcTemplate; }
 
     /** 현재 트랜잭션의 개별 잠금 획득 대기 한도를 지정한다. */
     public void setLockWait(long milliseconds) {

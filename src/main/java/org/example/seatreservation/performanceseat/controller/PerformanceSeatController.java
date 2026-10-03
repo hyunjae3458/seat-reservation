@@ -1,5 +1,6 @@
 package org.example.seatreservation.performanceseat.controller;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
@@ -8,11 +9,10 @@ import org.example.seatreservation.performanceseat.dto.SeatsResponse;
 
 /** 공연별 좌석 조회 HTTP 요청을 공연 좌석 서비스로 전달한다. */
 @RestController
+// final 필드의 필수 의존성을 주입하는 생성자를 Lombok이 생성한다.
+@RequiredArgsConstructor
 public class PerformanceSeatController {
     private final PerformanceSeatService performanceSeatService;
-
-    /** 좌석 조회 서비스를 주입받는다. */
-    public PerformanceSeatController(PerformanceSeatService performanceSeatService) { this.performanceSeatService = performanceSeatService; }
 
     /** 공연의 좌석 번호와 현재 판매 가능 상태를 반환한다. */
     @GetMapping("/performances/{performanceId}/seats")

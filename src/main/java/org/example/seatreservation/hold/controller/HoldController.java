@@ -1,5 +1,6 @@
 package org.example.seatreservation.hold.controller;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -12,10 +13,10 @@ import org.example.seatreservation.hold.service.HoldService;
 
 /** 외부 HTTP 요청을 선점 서비스로 전달하고 커밋된 결과를 HTTP 응답으로 변환한다. */
 @RestController
+// final 필드의 필수 의존성을 주입하는 생성자를 Lombok이 생성한다.
+@RequiredArgsConstructor
 public class HoldController {
     private final HoldService holdService;
-    /** 선점 업무를 수행할 서비스를 주입받는다. */
-    public HoldController(HoldService holdService) { this.holdService = holdService; }
 
     /** 사용자·요청 키·대상 좌석을 받아 신규 생성 또는 재전송 결과를 반환한다. */
     @PostMapping("/holds")

@@ -1,5 +1,6 @@
 package org.example.seatreservation.performanceseat.service;
 
+import lombok.RequiredArgsConstructor;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -16,18 +17,12 @@ import org.example.seatreservation.performanceseat.dto.SeatsResponse;
 
 /** 공연 좌석의 저장 상태와 만료 시각을 읽어 현재 판매 가능 상태를 제공한다. */
 @Service
+// final 필드의 필수 의존성을 주입하는 생성자를 Lombok이 생성한다.
+@RequiredArgsConstructor
 public class PerformanceSeatService {
     private final PerformanceRepository performanceRepository;
     private final PerformanceSeatRepository performanceSeatRepository;
     private final DatabaseOperations databaseOperations;
-
-    /** 공연·좌석 저장소와 읽기 전용 READ COMMITTED 트랜잭션을 준비한다. */
-    public PerformanceSeatService(PerformanceRepository performanceRepository, PerformanceSeatRepository performanceSeatRepository,
-                                  DatabaseOperations databaseOperations) {
-        this.performanceRepository = performanceRepository;
-        this.performanceSeatRepository = performanceSeatRepository;
-        this.databaseOperations = databaseOperations;
-    }
 
     /** 공연 존재를 확인하고 한 관측 시각으로 좌석별 유효 상태를 계산한다. */
     @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)
