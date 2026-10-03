@@ -30,11 +30,14 @@ class SeatReservationApplicationTests {
     @Test
     @DisplayName("PostgreSQL 연결과 READ COMMITTED 적용을 검증하고 세션 시간대를 기록한다")
     void connectsToPostgresWithReadCommitted() throws Exception {
+        // given: PostgreSQL 연결을 얻고 읽기 전용 트랜잭션을 준비한다.
         try (var connection = dataSource.getConnection()) {
             assertEquals("PostgreSQL", connection.getMetaData().getDatabaseProductName());
             connection.setReadOnly(true);
             connection.setAutoCommit(false);
             try {
+
+                // when: 읽기 전용 트랜잭션에서 연결 정보와 세션 설정을 조회한다.
                 try (var statement = connection.createStatement();
                      var result = statement.executeQuery("""
                              SELECT 1 AS probe, current_database() AS database_name,
@@ -42,6 +45,8 @@ class SeatReservationApplicationTests {
                                     current_setting('transaction_isolation') AS isolation_level,
                                     current_setting('TimeZone') AS session_timezone
                              """)) {
+
+                    // then: 결과와 DB 상태를 검증한다.
                     assertTrue(result.next());
                     assertEquals(1, result.getInt("probe"));
                     assertEquals(connection.getCatalog(), result.getString("database_name"));

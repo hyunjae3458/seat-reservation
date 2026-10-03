@@ -156,13 +156,23 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("여러 좌석을 한 선점으로 생성하고 같은 키의 순서만 다른 재전송에는 기존 결과를 반환한다")
     void createAndReplayThroughHttp() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
+
+        // when: 여러 좌석의 선점 요청을 전송한다.
         var response = mockMvc.perform(postHold("user", "key", List.of(b, a)))
+                // then: 생성 응답의 상태와 좌석을 검증한다.
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("HELD"))
                 .andExpect(jsonPath("$.seatIds[0]").value(a)).andReturn().getResponse().getContentAsString();
         var first = objectMapper.readValue(response, HoldResponse.class);
+
+        // then: 결과와 DB 상태를 검증한다.
         assertTrue(first.expiresAt().toString().endsWith("Z"));
+
+        // when & then: 다음 상태 전이·조회 또는 재요청을 실행한다.
         mockMvc.perform(postHold("user", "key", List.of(a, b))).andExpect(status().isOk())
                 .andExpect(content().json(response));
+
+        // then: 결과와 DB 상태를 검증한다.
         assertEquals(1, count("seat_hold"));
         assertEquals(2, count("hold_seat"));
         assertEquals(1, count("hold_request"));
@@ -177,17 +187,29 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("저장된 JSON의 공백과 필드 및 좌석 순서가 달라도 같은 요청이며 만료·취소·확정의 현재 상태를 반환한다")
     void replayReadsSemanticPayloadAndCurrentStateWithoutExtension() {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         var first = create("user", "key", a, b).hold();
         jdbcTemplate.update("UPDATE hold_request SET request_payload = CAST(? AS json)",
                 "{ \"seatIds\" : [" + b + "," + a + "], \"performanceId\" : " + performance + " }");
+
+        // when & then: 좌석 순서만 바꾼 재요청의 결과를 확인한다.
         assertEquals(first, create("user", "key", b, a).hold());
+
+        // when: 다음 상태 전이·조회 또는 재요청을 실행한다.
         jdbcTemplate.update("UPDATE seat_hold SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE id = ?", first.holdId());
         Instant originalExpiry = time("expires_at", first.holdId());
+
+        // when & then: 요청을 실행하고 결과를 확인한다.
         assertEquals(HoldStatus.EXPIRED, create("user", "key", a, b).hold().status());
         assertEquals("HELD", jdbcTemplate.queryForObject("SELECT status FROM seat_hold", String.class));
         for (String state : List.of("CANCELLED", "CONFIRMED")) {
+            // given: 기존 선점을 취소 또는 확정 상태로 변경한다.
             jdbcTemplate.update("UPDATE seat_hold SET status = ? WHERE id = ?", state, first.holdId());
+
+            // when: 다음 상태 전이·조회 또는 재요청을 실행한다.
             var replay = create("user", "key", b, a);
+
+            // then: 결과와 DB 상태를 검증한다.
             assertEquals(HoldStatus.valueOf(state), replay.hold().status());
             assertEquals(originalExpiry, replay.hold().expiresAt());
         }
@@ -199,9 +221,14 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("같은 키의 다른 내용은 409로 거절하고 다른 사용자의 같은 키는 별개 요청으로 처리한다")
     void keyScopeAndConflict() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         var first = create("user-a", "key", a);
+
+        // when & then: 같은 키에 다른 좌석을 요청하고 충돌 응답을 확인한다.
         mockMvc.perform(postHold("user-a", "key", List.of(b))).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+
+        // when & then: 요청을 실행하고 결과를 확인한다.
         assertEquals(first.hold(), create("user-a", "key", a).hold());
         assertNotNull(create("user-b", "key", b).hold());
         assertEquals(2, count("seat_hold"));
@@ -212,13 +239,22 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("일부 좌석이 불가하면 나머지도 변경하지 않고 거절 결과를 저장해 좌석이 비어도 재사용한다")
     void businessRejectionIsAtomicAndDurable() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         create("owner", "first", b);
+
+        // when & then: 이미 선점된 좌석을 포함해 요청하고 거절 응답을 확인한다.
         mockMvc.perform(postHold("other", "rejected", List.of(a, b))).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("SEAT_UNAVAILABLE"));
+
+        // then: 결과와 DB 상태를 검증한다.
         assertEquals("AVAILABLE", seatState(a));
         assertEquals(1, count("seat_hold"));
         assertEquals(1, count("hold_seat"));
+
+        // when: 다음 상태 전이·조회 또는 재요청을 실행한다.
         jdbcTemplate.update("UPDATE performance_seat SET status = 'AVAILABLE', current_hold_id = NULL WHERE id = ?", b);
+
+        // when & then: 요청을 실행하고 결과를 확인한다.
         assertEquals(ErrorCode.SEAT_UNAVAILABLE, create("other", "rejected", a, b).error());
         assertEquals(1, count("seat_hold"));
         assertNotNull(create("other", "new-key", a, b).hold());
@@ -229,7 +265,12 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("공연·좌석 부재와 다른 공연 좌석은 업무 거절로 저장하며 어떤 좌석도 부분 선점하지 않는다")
     void invalidTargetsAreRecordedBusinessRejections() {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
+
+        // when & then: 존재하지 않는 공연과 좌석 요청의 거절 결과를 확인한다.
         assertEquals(ErrorCode.PERFORMANCE_NOT_FOUND, holdService.create("user", "missing-performance", new CreateHoldRequest(Long.MAX_VALUE, List.of(a))).error());
+
+        // when & then: 요청을 실행하고 결과를 확인한다.
         assertEquals(ErrorCode.SEAT_NOT_FOUND, create("user", "missing-seat", a, Long.MAX_VALUE).error());
         long otherPerformance = id("INSERT INTO performance(name) VALUES ('other') RETURNING id");
         long otherSeat = seat(otherPerformance, "B1");
@@ -243,15 +284,26 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("헤더 누락·잘못된 JSON·빈 좌석·중복 좌석·유효하지 않은 ID는 400이며 요청 키를 점유하지 않는다")
     void invalidInputNeverReservesKey() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
+
+        // when & then: 잘못된 입력을 전송하고 거절 응답을 확인한다.
         mockMvc.perform(post("/holds").contentType("application/json").content("{}")).andExpect(status().isBadRequest());
         for (String body : List.of("{", "null", "{}", "{\"performanceId\":1,\"seatIds\":[]}",
                 "{\"performanceId\":1,\"seatIds\":[null]}", "{\"performanceId\":-1,\"seatIds\":[1]}")) {
+
+            // when & then: 다음 상태 전이·조회 또는 재요청을 실행한다.
             mockMvc.perform(post("/holds").header("X-User-Id", "user").header("Idempotency-Key", "key")
                     .contentType("application/json").content(body)).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         }
+
+        // when & then: 다음 상태 전이·조회 또는 재요청을 실행한다.
         mockMvc.perform(postHold("user", "key", List.of(a, a))).andExpect(status().isBadRequest());
+
+        // when & then: 다음 상태 전이·조회 또는 재요청을 실행한다.
         mockMvc.perform(postHold("user", "x".repeat(129), List.of(a))).andExpect(status().isBadRequest());
+
+        // when & then: 요청을 실행하고 결과를 확인한다.
         assertThrows(ApiException.class, () -> create(" user", "key", a));
         assertEquals(0, count("hold_request"));
         assertNotNull(create("user", "key", a).hold());
@@ -261,19 +313,28 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("조회는 만료된 HELD를 가용으로 표시하고 SOLD는 유지하며 DB 상태를 변경하지 않는다")
     void seatListingUsesEffectiveAvailability() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         long held = create("one", "a", a).hold().holdId();
         long sold = create("two", "b", b).hold().holdId();
         jdbcTemplate.update("UPDATE seat_hold SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day'");
         jdbcTemplate.update("UPDATE seat_hold SET status = 'CONFIRMED' WHERE id = ?", sold);
         jdbcTemplate.update("UPDATE performance_seat SET status = 'SOLD' WHERE id = ?", b);
+
+        // when & then: 좌석을 조회하고 유효 가용 상태를 확인한다.
         mockMvc.perform(get("/performances/{id}/seats", performance)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.seats[0].status").value("AVAILABLE"))
                 .andExpect(jsonPath("$.seats[1].status").value("SOLD"))
                 .andExpect(jsonPath("$.seats[2].status").value("AVAILABLE"));
+
+        // then: 결과와 DB 상태를 검증한다.
         assertEquals("HELD", seatState(a));
         assertEquals(held, number("SELECT current_hold_id FROM performance_seat WHERE id = ?", a));
         assertEquals(ErrorCode.SEAT_UNAVAILABLE, create("new", "sold", b).error());
+
+        // when & then: 다음 상태 전이·조회 또는 재요청을 실행한다.
         mockMvc.perform(get("/performances/{id}/seats", Long.MAX_VALUE)).andExpect(status().isNotFound());
+
+        // when & then: 다음 상태 전이·조회 또는 재요청을 실행한다.
         mockMvc.perform(get("/performances/not-a-number/seats")).andExpect(status().isBadRequest());
     }
 
@@ -281,13 +342,18 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("설정한 선점 기간을 적용하고 실제 서비스 트랜잭션은 READ COMMITTED로 실행한다")
     void configuredDurationAndIsolation() {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         holdProperties.setHoldDuration(Duration.ofSeconds(45));
         doAnswer(invocation -> {
             assertEquals("read committed", jdbcTemplate.queryForObject("SHOW transaction_isolation", String.class));
             assertEquals("3s", jdbcTemplate.queryForObject("SHOW lock_timeout", String.class));
             return invocation.callRealMethod();
         }).when(databaseOperations).now();
+
+        // when: 설정된 기간으로 선점을 생성한다.
         var hold = create("user", "key", a).hold();
+
+        // then: 결과와 DB 상태를 검증한다.
         assertEquals(Duration.ofSeconds(45), Duration.between(time("created_at", hold.holdId()), hold.expiresAt()));
     }
 
@@ -295,10 +361,15 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("서로 다른 서비스 인스턴스의 동시 다중 좌석 경쟁에서도 하나만 성공하고 부분 선점과 교착이 없다")
     void competingRequestsHaveOneWinner() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         HoldService other = autowireCapableBeanFactory.createBean(HoldService.class);
         assertNotSame(holdService, other);
+
+        // when: 서로 다른 서비스 인스턴스에서 동시에 선점을 요청한다.
         var results = race(6, index -> (index % 2 == 0 ? holdService : other).create("user-" + index, "key",
                 new CreateHoldRequest(performance, index % 2 == 0 ? List.of(a, b) : List.of(b, a))));
+
+        // then: 결과와 DB 상태를 검증한다.
         assertEquals(1, results.stream().filter(result -> result.hold() != null).count());
         assertEquals(5, results.stream().filter(result -> result.error() == ErrorCode.SEAT_UNAVAILABLE).count());
         assertEquals(1, count("seat_hold"));
@@ -311,7 +382,12 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("동시에 같은 사용자·키·내용을 보내면 요청과 선점을 하나만 만들고 모두 같은 ID를 받는다")
     void concurrentIdenticalKeysShareOneResult() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
+
+        // when: 같은 키와 내용으로 동시에 요청한다.
         var results = race(6, index -> create("user", "key", index % 2 == 0 ? new Long[]{a, b} : new Long[]{b, a}));
+
+        // then: 결과와 DB 상태를 검증한다.
         assertTrue(results.stream().allMatch(result -> result.hold() != null));
         assertEquals(1, results.stream().map(result -> result.hold().holdId()).distinct().count());
         assertEquals(1, results.stream().filter(result -> !result.replayed()).count());
@@ -323,7 +399,12 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("동시에 같은 키에 서로 다른 좌석을 보내면 한 요청만 생성하고 다른 요청은 내용 충돌로 거절한다")
     void concurrentChangedPayloadCannotReuseKey() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
+
+        // when: 같은 키에 서로 다른 좌석을 동시에 요청한다.
         var results = race(2, index -> create("user", "key", index == 0 ? a : b));
+
+        // then: 결과와 DB 상태를 검증한다.
         assertEquals(1, results.stream().filter(result -> result.hold() != null).count());
         assertEquals(1, results.stream().filter(result -> result.error() == ErrorCode.IDEMPOTENCY_KEY_REUSED).count());
         assertEquals(1, number("SELECT count(*) FROM performance_seat WHERE status = 'HELD'"));
@@ -334,7 +415,12 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("일부 좌석만 겹치는 동시 요청도 승자의 좌석 전체만 소유하며 패자의 나머지 좌석은 가용하다")
     void overlappingSetsNeverPartiallySucceed() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
+
+        // when: 일부 좌석이 겹치는 두 요청을 동시에 실행한다.
         var results = race(2, index -> create("user-" + index, "key", index == 0 ? new Long[]{a, b} : new Long[]{b, c}));
+
+        // then: 결과와 DB 상태를 검증한다.
         assertEquals(1, results.stream().filter(result -> result.hold() != null).count());
         assertEquals(2, number("SELECT count(*) FROM performance_seat WHERE status = 'HELD'"));
         assertEquals(1, number("SELECT count(*) FROM performance_seat WHERE status = 'AVAILABLE'"));
@@ -345,19 +431,28 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("같은 키의 첫 트랜잭션이 커밋할 때까지 기다린 뒤 기존 결과를 재사용한다")
     void pendingKeyWaitsForCommit() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         var transaction = jpaTransactionManager.getTransaction(new DefaultTransactionDefinition());
         Future<HoldResult> pending = null;
         HoldResult first;
         try {
             first = create("user", "key", a);
             int blocker = jdbcTemplate.queryForObject("SELECT pg_backend_pid()", Integer.class);
+
+            // when: 첫 요청이 커밋되기 전에 같은 키로 요청한다.
             pending = workers.submit(() -> create("user", "key", a));
             awaitBlockedBy(blocker);
+
+            // then: 결과와 DB 상태를 검증한다.
             assertFalse(pending.isDone());
+
+            // when: 다음 상태 전이·조회 또는 재요청을 실행한다.
             jpaTransactionManager.commit(transaction);
         } finally {
             if (!transaction.isCompleted()) jpaTransactionManager.rollback(transaction);
         }
+
+        // then: 결과와 DB 상태를 검증한다.
         assertEquals(first.hold(), pending.get(5, TimeUnit.SECONDS).hold());
         assertEquals(1, count("seat_hold"));
     }
@@ -366,17 +461,22 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("같은 키의 첫 트랜잭션이 롤백되면 대기 요청이 현재 좌석을 다시 판단해 생성한다")
     void pendingKeyCanContinueAfterRollback() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         var transaction = jpaTransactionManager.getTransaction(new DefaultTransactionDefinition());
         Future<HoldResult> pending;
         long rolledBackId;
         try {
             rolledBackId = create("user", "key", a).hold().holdId();
             int blocker = jdbcTemplate.queryForObject("SELECT pg_backend_pid()", Integer.class);
+
+            // when: 같은 키의 대기 요청을 시작하고 첫 트랜잭션을 롤백한다.
             pending = workers.submit(() -> create("user", "key", a));
             awaitBlockedBy(blocker);
         } finally {
             jpaTransactionManager.rollback(transaction);
         }
+
+        // then: 결과와 DB 상태를 검증한다.
         assertNotEquals(rolledBackId, pending.get(5, TimeUnit.SECONDS).hold().holdId());
         assertEquals(1, count("seat_hold"));
         assertEquals(1, count("hold_request"));
@@ -386,9 +486,14 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("좌석 잠금 대기 초과는 503이며 키를 거절로 고정하지 않아 잠금 해제 후 같은 키로 성공할 수 있다")
     void seatLockTimeoutIsRetryableAndDoesNotBlockOtherSeats() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         try (var blocker = lockedSeat(a)) {
+
+            // when & then: 잠긴 좌석을 요청하고 대기 초과 응답을 확인한다.
             mockMvc.perform(postHold("user", "busy", List.of(a))).andExpect(status().isServiceUnavailable())
                     .andExpect(jsonPath("$.code").value("TEMPORARY_FAILURE"));
+
+            // then: 결과와 DB 상태를 검증한다.
             assertEquals(0, count("hold_request"));
             assertNotNull(create("other", "free", b).hold());
             blocker.rollback();
@@ -401,6 +506,7 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("좌석 잠금 후에 판단 시각을 읽어 만료 경계를 판정하고 새 선점의 만료 시각을 계산한다")
     void decisionTimeIsReadAfterLockAcquisition() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         Instant decision = Instant.parse("2030-01-01T00:00:00.123456Z");
         long old = create("old", "old", a).hold().holdId();
         jdbcTemplate.update("UPDATE seat_hold SET created_at = ?, expires_at = ? WHERE id = ?",
@@ -412,12 +518,16 @@ class HoldIntegrationTests {
             try (var statement = blocker.createStatement(); var result = statement.executeQuery("SELECT pg_backend_pid()")) {
                 assertTrue(result.next()); pid = result.getInt(1);
             }
+
+            // when: 잠금 대기 중 만료 경계를 지나게 한 뒤 잠금을 해제한다.
             pending = workers.submit(() -> create("new", "new", a));
             awaitBlockedBy(pid);
             doReturn(decision).when(databaseOperations).now();
             blocker.rollback();
         }
         var hold = pending.get(5, TimeUnit.SECONDS).hold();
+
+        // then: 결과와 DB 상태를 검증한다.
         assertNotNull(hold);
         assertEquals(decision.plusSeconds(300), hold.expiresAt());
         assertEquals(decision, time("created_at", hold.holdId()));
@@ -427,6 +537,7 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("정확히 만료된 좌석은 이전 선점이 잠겨 있어도 재선점하고 과거 상태와 좌석 관계를 보존한다")
     void expiredOwnerIsReadWithoutReverseLockOrCleanup() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         long old = create("old", "old", a).hold().holdId();
         Instant decision = Instant.parse("2030-01-01T00:00:00Z");
         jdbcTemplate.update("UPDATE seat_hold SET created_at = ?, expires_at = ? WHERE id = ?",
@@ -437,7 +548,11 @@ class HoldIntegrationTests {
             try (var statement = blocker.prepareStatement("SELECT id FROM seat_hold WHERE id = ? FOR UPDATE")) {
                 statement.setLong(1, old); statement.executeQuery().close();
             }
+
+            // when: 이전 선점이 잠긴 상태에서 만료된 좌석을 다시 선점한다.
             var hold = create("new", "new", a).hold();
+
+            // then: 결과와 DB 상태를 검증한다.
             assertNotNull(hold);
             assertEquals(hold.holdId(), number("SELECT current_hold_id FROM performance_seat WHERE id = ?", a));
             assertEquals("HELD", jdbcTemplate.queryForObject("SELECT status FROM seat_hold WHERE id = ?", String.class, old));
@@ -450,9 +565,14 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("두 번째 좌석 저장에서 기술 오류가 나면 첫 좌석·선점·요청 기록까지 롤백하고 같은 키를 재시도할 수 있다")
     void failureMidWriteRollsBackEntireHold() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         jdbcTemplate.execute("ALTER TABLE hold_seat ADD CONSTRAINT injected_failure CHECK (performance_seat_id <> " + b + ")");
         try {
+
+            // when & then: 두 번째 좌석 저장에 실패하는 요청의 오류 응답을 확인한다.
             mockMvc.perform(postHold("user", "key", List.of(a, b))).andExpect(status().isInternalServerError());
+
+            // then: 결과와 DB 상태를 검증한다.
             assertEquals(0, count("seat_hold"));
             assertEquals(0, count("hold_seat"));
             assertEquals(0, count("hold_request"));
@@ -468,13 +588,18 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("서비스 반환 후 커밋 제약 위반도 500을 반환하고 요청·선점·좌석 변경을 모두 롤백한다")
     void commitFailureRollsBackAndReturnsError() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         jdbcTemplate.execute("CREATE TABLE commit_failure_target(id BIGINT PRIMARY KEY)");
         jdbcTemplate.execute("ALTER TABLE hold_request ADD CONSTRAINT injected_commit_failure "
                 + "FOREIGN KEY (hold_id) REFERENCES commit_failure_target(id) DEFERRABLE INITIALLY DEFERRED");
         try {
+
+            // when & then: 커밋 제약 위반을 일으키는 선점 요청을 전송한다.
             mockMvc.perform(postHold("user", "key", List.of(a, b)))
                     .andExpect(status().isInternalServerError())
                     .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
+
+            // then: 결과와 DB 상태를 검증한다.
             assertEquals(0, count("seat_hold"));
             assertEquals(0, count("hold_seat"));
             assertEquals(0, count("hold_request"));
@@ -491,10 +616,15 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("만료된 좌석의 소유 관계가 잘못됐으면 빈 좌석으로 추측하지 않고 롤백한다")
     void brokenOwnershipIsNotAvailable() {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         create("owner", "original", a);
         jdbcTemplate.update("UPDATE seat_hold SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day'");
         jdbcTemplate.update("DELETE FROM hold_seat");
+
+        // when & then: 소유 관계가 깨진 좌석의 선점 요청에서 예외를 확인한다.
         var failure = assertThrows(ApiException.class, () -> create("new", "new", a));
+
+        // then: 결과와 DB 상태를 검증한다.
         assertEquals(ErrorCode.INTERNAL_ERROR, failure.code());
         assertEquals(1, count("hold_request"));
         assertEquals(1, count("seat_hold"));
@@ -505,6 +635,7 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("도메인별 엔티티가 테이블의 전체 컬럼과 복합 키·외래키 관계를 복원한다")
     void entitiesMapFullRowsAndRelationships() {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         HoldResponse first = create("owner", "success", a).hold();
         assertEquals(ErrorCode.SEAT_UNAVAILABLE, create("other", "rejected", a).error());
         Instant confirmed = Instant.parse("2026-10-03T01:02:03.123456Z");
@@ -514,7 +645,11 @@ class HoldIntegrationTests {
         jdbcTemplate.update("UPDATE hold_request SET rejection_details = CAST(? AS json) WHERE idempotency_key = 'rejected'",
                 "{\"seatIds\": [" + a + "]}");
         new TransactionTemplate(jpaTransactionManager).executeWithoutResult(transaction -> {
+
+            // when: 저장된 선점을 JPA 엔티티로 조회한다.
             SeatHold hold = entityManager.find(SeatHold.class, first.holdId());
+
+            // then: 결과와 DB 상태를 검증한다.
             assertEquals("owner", hold.getUserId());
             assertEquals(HoldStatus.HELD, hold.getStatus());
             assertEquals(first.expiresAt(), hold.getExpiresAt());
@@ -522,18 +657,30 @@ class HoldIntegrationTests {
             assertEquals(confirmed, hold.getConfirmedAt());
             assertEquals(cancelled, hold.getUserCancelledAt());
             assertEquals(cancelled, hold.getUpdatedAt());
+
+            // when: 다음 상태 전이·조회 또는 재요청을 실행한다.
             PerformanceSeat seat = entityManager.find(PerformanceSeat.class, a);
+
+            // then: 결과와 DB 상태를 검증한다.
             assertEquals(performance, seat.getPerformance().getId());
             assertEquals("HOLD-01", seat.getPerformance().getName());
             assertEquals("A1", seat.getSeatNumber());
             assertEquals(SeatStatus.HELD, seat.getStatus());
             assertEquals(hold, seat.getCurrentHold());
+
+            // when: 다음 상태 전이·조회 또는 재요청을 실행한다.
             HoldSeat relation = entityManager.find(HoldSeat.class, new HoldSeatId(first.holdId(), a));
+
+            // then: 결과와 DB 상태를 검증한다.
             assertEquals(first.holdId(), relation.getId().getHoldId());
             assertEquals(a, relation.getId().getPerformanceSeatId());
             assertEquals(hold, relation.getHold());
             assertEquals(seat, relation.getPerformanceSeat());
+
+            // when: 다음 상태 전이·조회 또는 재요청을 실행한다.
             HoldRequest success = entityManager.find(HoldRequest.class, new HoldRequestId("owner", "success"));
+
+            // then: 결과와 DB 상태를 검증한다.
             assertEquals("owner", success.getId().getUserId());
             assertEquals("success", success.getId().getIdempotencyKey());
             assertEquals(RequestStatus.SUCCEEDED, success.getStatus());
@@ -543,7 +690,11 @@ class HoldIntegrationTests {
             assertEquals(hold.getCreatedAt(), success.getCompletedAt());
             assertNull(success.getRejectionCode());
             assertNull(success.getRejectionDetails());
+
+            // when: 다음 상태 전이·조회 또는 재요청을 실행한다.
             HoldRequest rejected = entityManager.find(HoldRequest.class, new HoldRequestId("other", "rejected"));
+
+            // then: 결과와 DB 상태를 검증한다.
             assertEquals(RequestStatus.REJECTED, rejected.getStatus());
             assertNull(rejected.getHold());
             assertEquals(ErrorCode.SEAT_UNAVAILABLE, rejected.getRejectionCode());
@@ -556,9 +707,14 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("응답 유실 후 새 서비스 인스턴스로 재전송해도 DB의 커밋 결과를 반환하고 새 선점을 만들지 않는다")
     void replayFromAnotherInstanceUsesPersistedResult() {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         var first = create("user", "key", a).hold();
         var another = autowireCapableBeanFactory.createBean(HoldService.class);
+
+        // when: 새 서비스 인스턴스로 같은 요청을 재전송한다.
         var replay = another.create("user", "key", new CreateHoldRequest(performance, List.of(a)));
+
+        // then: 결과와 DB 상태를 검증한다.
         assertTrue(replay.replayed());
         assertEquals(first, replay.hold());
         assertEquals(1, count("seat_hold"));
@@ -568,19 +724,28 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("같은 키의 잠금 대기 초과는 최초 처리 내용을 바꾸지 않으며 커밋 후 재전송으로 결과를 확인한다")
     void keyTimeoutKeepsOriginalOutcome() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         var transaction = jpaTransactionManager.getTransaction(new DefaultTransactionDefinition());
         HoldResult first;
         try {
             first = create("user", "key", a);
+
+            // when & then: 같은 키로 요청하고 대기 초과 응답을 확인한다.
             var pending = workers.submit(() -> mockMvc.perform(postHold("user", "key", List.of(a)))
                     .andExpect(status().isServiceUnavailable()).andReturn());
             pending.get(6, TimeUnit.SECONDS);
+
+            // then: 결과와 DB 상태를 검증한다.
             assertEquals(1, count("hold_request"));
             assertEquals("SUCCEEDED", jdbcTemplate.queryForObject("SELECT status FROM hold_request", String.class));
+
+            // when: 다음 상태 전이·조회 또는 재요청을 실행한다.
             jpaTransactionManager.commit(transaction);
         } finally {
             if (!transaction.isCompleted()) jpaTransactionManager.rollback(transaction);
         }
+
+        // when & then: 요청을 실행하고 결과를 확인한다.
         assertEquals(first.hold(), create("user", "key", a).hold());
         assertEquals(1, count("seat_hold"));
     }
@@ -589,9 +754,14 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("만료 시각 1마이크로초 전에는 다른 사용자의 선점을 거절한다")
     void oneMicrosecondBeforeExpiryIsNotAvailable() {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         var old = create("old", "old", a).hold();
         doReturn(old.expiresAt().minusNanos(1000)).when(databaseOperations).now();
+
+        // when & then: 만료 직전 선점 요청의 거절 결과를 확인한다.
         assertEquals(ErrorCode.SEAT_UNAVAILABLE, create("new", "new", a).error());
+
+        // then: 결과와 DB 상태를 검증한다.
         assertEquals(old.holdId(), number("SELECT current_hold_id FROM performance_seat WHERE id = ?", a));
     }
 
@@ -599,11 +769,16 @@ class HoldIntegrationTests {
     @Test
     @DisplayName("외부에서 잘못 커밋한 PROCESSING 기록은 성공으로 추측하거나 다시 실행하지 않는다")
     void incompleteCommittedRecordIsNotReexecuted() throws Exception {
+        // given: @BeforeEach의 공연·좌석을 사용하고 필요한 사전 조건을 설정한다.
         jdbcTemplate.update("""
                 INSERT INTO hold_request(user_id, idempotency_key, request_payload, status, created_at)
                 VALUES ('user', 'key', CAST(? AS json), 'PROCESSING', now())
                 """, objectMapper.writeValueAsString(new HoldRequestPayload(performance, List.of(a))));
+
+        // when & then: 미완료 기록의 같은 키로 요청하고 일시 오류 응답을 확인한다.
         mockMvc.perform(postHold("user", "key", List.of(a))).andExpect(status().isServiceUnavailable());
+
+        // then: 결과와 DB 상태를 검증한다.
         assertEquals(0, count("seat_hold"));
         assertEquals("PROCESSING", jdbcTemplate.queryForObject("SELECT status FROM hold_request", String.class));
     }
