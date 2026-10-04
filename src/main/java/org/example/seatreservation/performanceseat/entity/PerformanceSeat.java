@@ -39,6 +39,20 @@ public class PerformanceSeat {
         }
     }
 
+    /** 전체 좌석의 확정 조건 검증 후 해당 선점의 판매 좌석으로 전환한다. */
+    public void sellTo(SeatHold seatHold) {
+        status = SeatStatus.SOLD;
+        currentHold = seatHold;
+    }
+
+    /** 제공자 취소 완료에 한해 해당 선점 소유의 판매 또는 선점 좌석을 해제한다. */
+    public void releaseAfterPaymentCancellation(SeatHold seatHold) {
+        if (currentHold != null && currentHold.getId().equals(seatHold.getId())) {
+            status = SeatStatus.AVAILABLE;
+            currentHold = null;
+        }
+    }
+
     /** 공연 좌석 ID을 반환한다. */
     public Long getId() { return id; }
 

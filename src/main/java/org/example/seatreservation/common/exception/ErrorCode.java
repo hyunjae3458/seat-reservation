@@ -5,6 +5,10 @@ import org.example.seatreservation.common.dto.ErrorResponse;
 /** 선점 API의 HTTP 상태와 오류 코드 및 사용자 메시지를 정의한다. */
 public enum ErrorCode {
     INVALID_REQUEST(400, "요청 형식을 확인해 주세요."),
+    HOLD_NOT_PAYABLE(409, "유효한 선점에만 결제를 준비할 수 있습니다."),
+    PAYMENT_NOT_FOUND(404, "결제 준비 기록이 존재하지 않습니다."),
+    PAYMENT_HOLD_MISMATCH(409, "결제와 선점 연결이 일치하지 않습니다."),
+    EVENT_ID_CONFLICT(409, "같은 이벤트 ID를 다른 내용에 사용할 수 없습니다."),
     HOLD_NOT_FOUND(404, "선점이 존재하지 않습니다."),
     HOLD_FORBIDDEN(403, "해당 선점의 소유자가 아닙니다."),
     HOLD_ALREADY_CONFIRMED(409, "판매 확정된 선점은 사용자 선점 취소로 취소할 수 없습니다."),

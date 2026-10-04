@@ -1,0 +1,48 @@
+package org.example.seatreservation.payment.service;
+
+import java.time.Instant;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.example.seatreservation.common.exception.ApiException;
+import org.example.seatreservation.common.exception.ErrorCode;
+import org.example.seatreservation.common.persistence.DatabaseOperations;
+import org.example.seatreservation.hold.config.HoldProperties;
+import org.example.seatreservation.hold.entity.SeatHold;
+import org.example.seatreservation.hold.enums.HoldStatus;
+import org.example.seatreservation.hold.repository.HoldRepository;
+import org.example.seatreservation.payment.dto.PaymentResponse;
+import org.example.seatreservation.payment.entity.Payment;
+import org.example.seatreservation.payment.repository.PaymentRepository;
+
+/** 선점 잠금과 유일성 제약 아래 외부 호출 없이 대기 결제를 하나만 준비한다. */
+@Service
+// final 의존성 주입 생성자를 Lombok으로 생성한다.
+@RequiredArgsConstructor
+public class PaymentPreparationService {
+    private final HoldRepository holdRepository;
+    private final PaymentRepository paymentRepository;
+    private final DatabaseOperations databaseOperations;
+    private final HoldProperties holdProperties;
+
+    /** 소유자를 검증하고 기존 결제를 우선 반환하며 만료 전 유효 선점에만 새 결제를 만든다. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public PaymentResponse prepare(String userId, long holdId) {
+        if (holdId <= 0 || userId == null || userId.isBlank() || userId.length() > 128 || !userId.equals(userId.strip())) {
+            throw new ApiException(ErrorCode.INVALID_REQUEST);
+        }
+        databaseOperations.setLockWait(holdProperties.getLockWait().toMillis());
+        SeatHold seatHold = holdRepository.lockById(holdId).orElseThrow(() -> new ApiException(ErrorCode.HOLD_NOT_FOUND));
+        if (!seatHold.getUserId().equals(userId)) throw new ApiException(ErrorCode.HOLD_FORBIDDEN);
+        Payment payment = paymentRepository.findByHoldId(holdId).orElse(null);
+        if (payment == null) {
+            Instant instant = databaseOperations.now();
+            if (seatHold.effectiveStatus(instant) != HoldStatus.HELD || seatHold.getUserCancelledAt() != null) {
+                throw new ApiException(ErrorCode.HOLD_NOT_PAYABLE);
+            }
+            payment = paymentRepository.save(new Payment(holdId, instant));
+        }
+        return new PaymentResponse(payment.getId(), payment.getHoldId(), payment.getStatus());
+    }
+}

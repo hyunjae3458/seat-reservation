@@ -50,6 +50,29 @@ public class SeatHold {
         updatedAt = instant;
     }
 
+    /** 승인 판단을 통과한 선점을 확정하고 최초 확정 시각을 저장한다. */
+    public void confirm(Instant instant) {
+        status = HoldStatus.CONFIRMED;
+        confirmedAt = instant;
+        updatedAt = instant;
+    }
+
+    /** 최초 승인에서 확정 불가한 만료 선점의 권리를 종료한다. */
+    public void rejectApproval(Instant instant) {
+        if (status == HoldStatus.HELD) {
+            status = HoldStatus.EXPIRED;
+            updatedAt = instant;
+        }
+    }
+
+    /** 제공자 취소는 사용자 취소 시각·기존 종료 이력·과거 확정 시각을 보존한다. */
+    public void cancelByProvider(Instant instant) {
+        if (status == HoldStatus.HELD || status == HoldStatus.CONFIRMED) {
+            status = effectiveStatus(instant) == HoldStatus.EXPIRED ? HoldStatus.EXPIRED : HoldStatus.CANCELLED;
+            updatedAt = instant;
+        }
+    }
+
     /** 선점 ID을 반환한다. */
     public Long getId() { return id; }
 
