@@ -7,6 +7,9 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntFunction;
 import javax.sql.DataSource;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
+import org.example.seatreservation.paymentevent.service.PaymentEventTransactionService;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -56,6 +59,8 @@ class PaymentIntegrationTests {
     @Autowired PaymentProperties paymentProperties;
     @Autowired PaymentPreparationService paymentPreparationService;
     @Autowired PaymentEventService paymentEventService;
+    @Autowired PaymentEventTransactionService paymentEventTransactionService;
+    @Autowired JpaTransactionManager jpaTransactionManager;
     @MockitoSpyBean DatabaseOperations databaseOperations;
     private long performanceId;
     private long a;
@@ -717,6 +722,120 @@ class PaymentIntegrationTests {
         assertEquals(holdResponse.expiresAt().minusNanos(1000), time("seat_hold", "confirmed_at", holdResponse.holdId()));
         doReturn(holdResponse.expiresAt().plusSeconds(600)).when(databaseOperations).now();
         assertEquals(ErrorCode.SEAT_UNAVAILABLE, holdService.create("new", "key", new CreateHoldRequest(performanceId, List.of(a, b))).error());
+    }
+
+    /** 같은 이벤트의 앞선 처리가 커밋될 때까지 실제 DB 잠금 대기를 검증한다. */
+    @Test
+    @DisplayName("같은 이벤트의 미커밋 처리를 기다린 재전송은 커밋된 최초 결과를 재사용한다")
+    void pendingEventReusesCommittedResult() throws Exception {
+        // given
+        PaymentResponse paymentResponse = prepare(hold("owner", a, b), "owner");
+        var transactionStatus = jpaTransactionManager.getTransaction(new DefaultTransactionDefinition());
+        Future<PaymentEventResponse> future;
+        PaymentEventResponse paymentEventResponse;
+        try {
+            paymentEventResponse = paymentEventTransactionService.process(new PaymentEventCommand(
+                    "pending", paymentResponse.paymentId(), paymentResponse.holdId(), PaymentEventType.APPROVED, Instant.parse(OCCURRED)));
+            int blocker = (int) number("SELECT pg_backend_pid()");
+            // when
+            future = executorService.submit(() -> event("pending", paymentResponse, PaymentEventType.APPROVED));
+            awaitBlockedBy(blocker);
+            assertFalse(future.isDone());
+            jpaTransactionManager.commit(transactionStatus);
+        } finally {
+            if (!transactionStatus.isCompleted()) jpaTransactionManager.rollback(transactionStatus);
+        }
+        // then
+        assertEquals(paymentEventResponse, future.get(5, TimeUnit.SECONDS));
+        assertEquals(1, count("payment_event"));
+        assertEquals(2, number("SELECT count(*) FROM performance_seat WHERE status='SOLD'"));
+        assertEquals(0, count("payment_follow_up"));
+    }
+
+    /** 앞선 승인 판단이 롤백되면 뒤 요청은 그 판단을 재사용하지 않는다. */
+    @Test
+    @DisplayName("같은 이벤트의 앞선 처리가 롤백되면 대기 요청은 새로운 판단 시각으로 환불 필요를 결정한다")
+    void pendingEventReevaluatesAfterRollback() throws Exception {
+        // given
+        HoldResponse holdResponse = hold("owner", a, b);
+        PaymentResponse paymentResponse = prepare(holdResponse, "owner");
+        var transactionStatus = jpaTransactionManager.getTransaction(new DefaultTransactionDefinition());
+        Future<PaymentEventResponse> future;
+        try {
+            assertEquals(ProcessingResult.HOLD_CONFIRMED, paymentEventTransactionService.process(new PaymentEventCommand(
+                    "pending", paymentResponse.paymentId(), paymentResponse.holdId(), PaymentEventType.APPROVED, Instant.parse(OCCURRED))).processingResult());
+            int blocker = (int) number("SELECT pg_backend_pid()");
+            // when
+            future = executorService.submit(() -> event("pending", paymentResponse, PaymentEventType.APPROVED));
+            awaitBlockedBy(blocker);
+            doReturn(holdResponse.expiresAt().plusSeconds(300)).when(databaseOperations).now();
+        } finally {
+            jpaTransactionManager.rollback(transactionStatus);
+        }
+        // then
+        PaymentEventResponse paymentEventResponse = future.get(5, TimeUnit.SECONDS);
+        assertEquals(ProcessingResult.FOLLOW_UP_REQUIRED, paymentEventResponse.processingResult());
+        assertEquals(ReasonCode.LATE_APPROVAL_WINDOW_EXCEEDED, paymentEventResponse.reasonCode());
+        assertEquals(1, count("payment_event"));
+        assertEquals(1, count("payment_follow_up"));
+        assertEquals(2, number("SELECT count(*) FROM performance_seat WHERE status='AVAILABLE'"));
+        assertEquals(0, number("SELECT count(*) FROM seat_hold WHERE confirmed_at IS NOT NULL"));
+    }
+
+    /** 판매 취소 중 좌석 하나의 해제 실패가 전체 변경을 되돌리는지 검증한다. */
+    @Test
+    @DisplayName("제공자 취소의 좌석 해제 실패는 결제·선점·판매 좌석·이벤트를 모두 롤백한다")
+    void providerCancellationReleaseFailureRollsBack() throws Exception {
+        // given
+        PaymentResponse paymentResponse = prepare(hold("owner", a, b), "owner");
+        event("approved", paymentResponse, PaymentEventType.APPROVED);
+        Instant confirmedAt = time("seat_hold", "confirmed_at", paymentResponse.holdId());
+        jdbcTemplate.execute("ALTER TABLE performance_seat ADD CONSTRAINT release_failure CHECK (id <> " + b + " OR status <> 'AVAILABLE')");
+        try {
+            // when & then
+            postEvent(request("cancel", paymentResponse, PaymentEventType.CANCELLED), 500, "INTERNAL_ERROR");
+            assertEquals("APPROVED", text("SELECT status FROM payment"));
+            assertEquals("CONFIRMED", text("SELECT status FROM seat_hold"));
+            assertEquals(2, number("SELECT count(*) FROM performance_seat WHERE status='SOLD'"));
+            assertEquals(1, count("payment_event"));
+        } finally { jdbcTemplate.execute("ALTER TABLE performance_seat DROP CONSTRAINT release_failure"); }
+        // when
+        event("cancel", paymentResponse, PaymentEventType.CANCELLED);
+        // then
+        assertEquals("CANCELLED", text("SELECT status FROM payment"));
+        assertEquals(2, number("SELECT count(*) FROM performance_seat WHERE status='AVAILABLE'"));
+        assertEquals(confirmedAt, time("seat_hold", "confirmed_at", paymentResponse.holdId()));
+    }
+
+    /** 후속 조치 완료 실패가 결제 취소와 이벤트까지 롤백되는지 검증한다. */
+    @Test
+    @DisplayName("환불 완료 기록 실패는 제공자 취소를 롤백하고 재시도 후 최초 원인과 완료 시각을 보존한다")
+    void followUpCompletionFailureRollsBack() throws Exception {
+        // given
+        HoldResponse holdResponse = hold("owner", a);
+        PaymentResponse paymentResponse = prepare(holdResponse, "owner");
+        holdCancellationService.cancel("owner", holdResponse.holdId());
+        event("approved", paymentResponse, PaymentEventType.APPROVED);
+        jdbcTemplate.execute("ALTER TABLE payment_follow_up ADD CONSTRAINT completion_failure CHECK (status <> 'COMPLETED')");
+        try {
+            // when & then
+            postEvent(request("cancel", paymentResponse, PaymentEventType.CANCELLED), 500, "INTERNAL_ERROR");
+            assertEquals("APPROVED", text("SELECT status FROM payment"));
+            assertEquals("REQUIRED", text("SELECT status FROM payment_follow_up"));
+            assertEquals(1, count("payment_event"));
+            assertEquals(0, number("SELECT count(*) FROM payment_follow_up WHERE completed_at IS NOT NULL"));
+        } finally { jdbcTemplate.execute("ALTER TABLE payment_follow_up DROP CONSTRAINT completion_failure"); }
+        // when
+        event("cancel", paymentResponse, PaymentEventType.CANCELLED);
+        long followUpId = number("SELECT id FROM payment_follow_up");
+        Instant completedAt = time("payment_follow_up", "completed_at", followUpId);
+        event("cancel-repeat", paymentResponse, PaymentEventType.CANCELLED);
+        // then
+        assertEquals("COMPLETED", text("SELECT status FROM payment_follow_up"));
+        assertEquals("approved", text("SELECT source_event_id FROM payment_follow_up"));
+        assertEquals(completedAt, time("payment_follow_up", "completed_at", followUpId));
+        assertEquals(completedAt, time("payment_follow_up", "updated_at", followUpId));
+        assertEquals(1, count("payment_follow_up"));
     }
 
     /** 독립적인 테스트 선점을 실제 서비스로 생성한다. */

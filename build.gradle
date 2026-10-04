@@ -32,5 +32,8 @@ dependencies {
 }
 
 tasks.named('test') {
+    // 실제 배포 JAR의 HTTP 실행·재시작 검증에 사용할 산출물을 먼저 만든다.
+    dependsOn tasks.named('bootJar')
+    systemProperty 'verification.application-jar', tasks.named('bootJar').get().archiveFile.get().asFile.absolutePath
     useJUnitPlatform()
 }
