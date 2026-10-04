@@ -1,0 +1,71 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/mixed-expiry-policy.js
+ web dashboard:
+        output: json (/results/metrics.json)
+
+     scenarios: (100.00%) 1 scenario, 20 max VUs, 40s max duration (incl. graceful stop):
+              * mixed_expiry: 400 iterations shared among 20 VUs (maxDuration: 30s, gracefulStop: 10s)
+
+
+running (00.9s), 20/20 VUs, 241 complete and 0 interrupted iterations
+mixed_expiry   [  60% ] 20 VUs  00.9s/30s  241/400 shared iters
+time="2026-10-04T06:52:54Z" level=warning msg="The test run was short, report generation was skipped (not enough data)"
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    mixed_completed
+    ✓ 'count==400' count=400
+
+    mixed_invalid
+    ✓ 'rate==0' rate=0.00%
+
+    mixed_technical_failure
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 400     279.784095/s
+    checks_succeeded...: 100.00% 400 out of 400
+    checks_failed......: 0.00%   0 out of 400
+
+    ✓ 경합 결과 조합과 정책 일치
+
+    CUSTOM
+    mixed_completed................: 400    279.784095/s
+    mixed_invalid..................: 0.00%  0 out of 400
+    mixed_technical_failure........: 0.00%  0 out of 400
+
+    HTTP
+    http_req_duration..............: avg=58.39ms min=13.34ms med=57.65ms max=150.55ms p(90)=87.45ms  p(95)=92.8ms  
+      { expected_response:true }...: avg=58.39ms min=13.34ms med=57.65ms max=150.55ms p(90)=87.45ms  p(95)=92.8ms  
+    http_req_failed................: 0.00%  0 out of 780
+    http_reqs......................: 780    545.578986/s
+
+    EXECUTION
+    iteration_duration.............: avg=70.59ms min=23.71ms med=68.39ms max=151.48ms p(90)=101.48ms p(95)=116.32ms
+    iterations.....................: 400    279.784095/s
+    vus............................: 20     min=20       max=20
+    vus_max........................: 20     min=20       max=20
+
+    NETWORK
+    data_received..................: 172 kB 120 kB/s
+    data_sent......................: 239 kB 167 kB/s
+
+
+
+
+running (01.4s), 00/20 VUs, 400 complete and 0 interrupted iterations
+mixed_expiry ✓ [ 100% ] 20 VUs  01.4s/30s  400/400 shared iters

@@ -1,0 +1,87 @@
+{
+  "scenario": "mixed-expiry-policy-baseline-20261004-155240-J33QLN",
+  "performance_id": 18,
+  "runner_exit_code": 0,
+  "observer_error": null,
+  "cases": 400,
+  "requests": 780,
+  "unique_indices": 400,
+  "all_indices_present": true,
+  "outcomes": {
+    "user-cancel-vs-approve:HOLD_CONFIRMED:None": 10,
+    "user-cancel-vs-approve:FOLLOW_UP_REQUIRED:USER_CANCELLED": 90,
+    "provider-cancel-vs-approve:HOLD_CONFIRMED:None": 54,
+    "provider-cancel-vs-approve:NO_CHANGE:ALREADY_CANCELLED": 46,
+    "reclaim-vs-approve:FOLLOW_UP_REQUIRED:SEAT_UNAVAILABLE": 95,
+    "reclaim-vs-approve:HOLD_CONFIRMED:LATE_CONFIRMATION": 5,
+    "late-available:HOLD_CONFIRMED:LATE_CONFIRMATION": 20,
+    "window-exceeded:FOLLOW_UP_REQUIRED:LATE_APPROVAL_WINDOW_EXCEEDED": 20,
+    "partial-occupied:FOLLOW_UP_REQUIRED:SEAT_UNAVAILABLE": 20,
+    "refund-sticky:FOLLOW_UP_REQUIRED:SEAT_UNAVAILABLE": 20,
+    "user-cancelled:FOLLOW_UP_REQUIRED:USER_CANCELLED": 20
+  },
+  "http_statuses": {
+    "200": 560,
+    "204": 110,
+    "409": 15,
+    "201": 95
+  },
+  "start_epoch": 1791096772.535,
+  "end_epoch": 1791096773.958,
+  "request_window_seconds": 1.4229998588562012,
+  "http_request_window_rps": 548.1377915433943,
+  "duration_ms": {
+    "count": 780,
+    "avg": 58.39953132948716,
+    "min": 13.340917,
+    "max": 150.551292,
+    "p95": 92.8031247,
+    "p99": 101.37480507000004
+  },
+  "iteration_ms": {
+    "count": 400,
+    "avg": 70.59094754999994,
+    "min": 23.719667,
+    "max": 151.484875,
+    "p95": 116.32081489999997,
+    "p99": 131.29455542
+  },
+  "received_bytes_including_setup": 171825,
+  "http_reqs_including_setup": 780,
+  "db_seats_identical": false,
+  "db_all_identical": false,
+  "db_contract_passed": true,
+  "requests_per_case": {
+    "user-cancel-vs-approve": 100,
+    "provider-cancel-vs-approve": 100,
+    "reclaim-vs-approve": 100,
+    "late-available": 20,
+    "window-exceeded": 20,
+    "partial-occupied": 20,
+    "refund-sticky": 20,
+    "user-cancelled": 20
+  },
+  "prometheus": {
+    "range_start": 1791096772,
+    "range_end": 1791096778.0,
+    "scrape_up_min": 1.0,
+    "connections_active_max": 10.0,
+    "pending_max": 9.0,
+    "acquire_count": 780.0,
+    "acquire_avg_ms": 39.188461538461546,
+    "usage_count": 780.0,
+    "usage_avg_ms": 17.93589743589745,
+    "timeout_increase": 0.0,
+    "process_cpu_max_percent": 16.242311388755407,
+    "system_cpu_max_percent": 94.14012738853503,
+    "heap_min_mib": 86.39566040039062,
+    "heap_max_mib": 245.94253540039062,
+    "gc_pause_count": 1.0,
+    "gc_pause_total_ms": 2.0000000000000018
+  },
+  "db_observation": {
+    "samples": 6,
+    "last_sample": "2026-10-04T06:52:53.557244+00:00",
+    "samples_with_blockers": 1
+  }
+}

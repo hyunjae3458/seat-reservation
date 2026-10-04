@@ -1,0 +1,148 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/seat-list-available-baseline.js
+ web dashboard:
+        output: json (/results/metrics.json)
+
+     scenarios: (100.00%) 1 scenario, 200 max VUs, 2m15s max duration (incl. graceful stop):
+              * seat_list_available: 5000 iterations shared among 200 VUs (maxDuration: 2m0s, gracefulStop: 15s)
+
+
+running (0m01.0s), 200/200 VUs, 108 complete and 0 interrupted iterations
+seat_list_available   [   2% ] 200 VUs  0m00.7s/2m0s  0108/5000 shared iters
+
+running (0m02.0s), 200/200 VUs, 332 complete and 0 interrupted iterations
+seat_list_available   [   7% ] 200 VUs  0m01.7s/2m0s  0332/5000 shared iters
+
+running (0m03.0s), 200/200 VUs, 553 complete and 0 interrupted iterations
+seat_list_available   [  11% ] 200 VUs  0m02.7s/2m0s  0553/5000 shared iters
+
+running (0m04.0s), 200/200 VUs, 767 complete and 0 interrupted iterations
+seat_list_available   [  15% ] 200 VUs  0m03.7s/2m0s  0767/5000 shared iters
+
+running (0m05.0s), 200/200 VUs, 1050 complete and 0 interrupted iterations
+seat_list_available   [  21% ] 200 VUs  0m04.8s/2m0s  1050/5000 shared iters
+
+running (0m06.0s), 200/200 VUs, 1142 complete and 0 interrupted iterations
+seat_list_available   [  23% ] 200 VUs  0m05.7s/2m0s  1142/5000 shared iters
+
+running (0m07.0s), 200/200 VUs, 1253 complete and 0 interrupted iterations
+seat_list_available   [  25% ] 200 VUs  0m06.7s/2m0s  1253/5000 shared iters
+
+running (0m08.0s), 200/200 VUs, 1366 complete and 0 interrupted iterations
+seat_list_available   [  27% ] 200 VUs  0m07.7s/2m0s  1366/5000 shared iters
+
+running (0m09.0s), 200/200 VUs, 1592 complete and 0 interrupted iterations
+seat_list_available   [  32% ] 200 VUs  0m08.8s/2m0s  1592/5000 shared iters
+
+running (0m10.0s), 200/200 VUs, 1898 complete and 0 interrupted iterations
+seat_list_available   [  38% ] 200 VUs  0m09.8s/2m0s  1898/5000 shared iters
+
+running (0m11.0s), 200/200 VUs, 2037 complete and 0 interrupted iterations
+seat_list_available   [  41% ] 200 VUs  0m10.7s/2m0s  2037/5000 shared iters
+
+running (0m12.0s), 200/200 VUs, 2292 complete and 0 interrupted iterations
+seat_list_available   [  46% ] 200 VUs  0m11.7s/2m0s  2292/5000 shared iters
+
+running (0m13.0s), 200/200 VUs, 2484 complete and 0 interrupted iterations
+seat_list_available   [  50% ] 200 VUs  0m12.7s/2m0s  2484/5000 shared iters
+
+running (0m14.0s), 200/200 VUs, 2593 complete and 0 interrupted iterations
+seat_list_available   [  52% ] 200 VUs  0m13.7s/2m0s  2593/5000 shared iters
+
+running (0m15.0s), 200/200 VUs, 2939 complete and 0 interrupted iterations
+seat_list_available   [  59% ] 200 VUs  0m14.7s/2m0s  2939/5000 shared iters
+
+running (0m16.0s), 200/200 VUs, 3238 complete and 0 interrupted iterations
+seat_list_available   [  65% ] 200 VUs  0m15.7s/2m0s  3238/5000 shared iters
+
+running (0m17.0s), 200/200 VUs, 3360 complete and 0 interrupted iterations
+seat_list_available   [  67% ] 200 VUs  0m16.7s/2m0s  3360/5000 shared iters
+
+running (0m18.0s), 200/200 VUs, 3662 complete and 0 interrupted iterations
+seat_list_available   [  73% ] 200 VUs  0m17.7s/2m0s  3662/5000 shared iters
+
+running (0m19.0s), 200/200 VUs, 3942 complete and 0 interrupted iterations
+seat_list_available   [  79% ] 200 VUs  0m18.7s/2m0s  3942/5000 shared iters
+
+running (0m20.0s), 200/200 VUs, 4110 complete and 0 interrupted iterations
+seat_list_available   [  82% ] 200 VUs  0m19.7s/2m0s  4110/5000 shared iters
+
+running (0m21.0s), 200/200 VUs, 4506 complete and 0 interrupted iterations
+seat_list_available   [  90% ] 200 VUs  0m20.7s/2m0s  4506/5000 shared iters
+
+running (0m22.0s), 200/200 VUs, 4603 complete and 0 interrupted iterations
+seat_list_available   [  92% ] 200 VUs  0m21.7s/2m0s  4603/5000 shared iters
+
+running (0m22.8s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+seat_list_available ✓ [ 100% ] 200 VUs  0m22.6s/2m0s  5000/5000 shared iters
+
+running (0m22.8s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+seat_list_available ✓ [ 100% ] 200 VUs  0m22.6s/2m0s  5000/5000 shared iters
+
+running (0m22.8s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+seat_list_available ✓ [ 100% ] 200 VUs  0m22.6s/2m0s  5000/5000 shared iters
+
+running (0m22.8s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+seat_list_available ✓ [ 100% ] 200 VUs  0m22.6s/2m0s  5000/5000 shared iters
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    seat_list_completed
+    ✓ 'count==5000' count=5000
+
+    seat_list_invalid_response
+    ✓ 'rate==0' rate=0.00%
+
+    seat_list_technical_failure
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 5001    219.023559/s
+    checks_succeeded...: 100.00% 5001 out of 5001
+    checks_failed......: 0.00%   0 out of 5001
+
+    ✓ 준비: DB와 일치하는 가용 좌석 1000개
+    ✓ 조회 200 및 좌석 전체 일치
+
+    CUSTOM
+    seat_list_completed............: 5000   218.979763/s
+    seat_list_duration.............: avg=454.3ms  min=13.67ms med=421.83ms max=2.96s p(95)=931.38ms p(99)=1.52s
+    seat_list_invalid_response.....: 0.00%  0 out of 5000
+    seat_list_success_count........: 5000   218.979763/s
+    seat_list_technical_failure....: 0.00%  0 out of 5000
+
+    HTTP
+    http_req_duration..............: avg=454.25ms min=13.67ms med=421.76ms max=2.96s p(95)=931.36ms p(99)=1.52s
+      { expected_response:true }...: avg=454.25ms min=13.67ms med=421.76ms max=2.96s p(95)=931.36ms p(99)=1.52s
+    http_req_failed................: 0.00%  0 out of 5001
+    http_reqs......................: 5001   219.023559/s
+
+    EXECUTION
+    iteration_duration.............: avg=892.78ms min=39.47ms med=852.05ms max=3.83s p(95)=1.79s    p(99)=2.32s
+    iterations.....................: 5000   218.979763/s
+    vus............................: 200    min=200       max=200
+    vus_max........................: 200    min=200       max=200
+
+    NETWORK
+    data_received..................: 396 MB 17 MB/s
+    data_sent......................: 505 kB 22 kB/s
+
+
+
+
+running (0m22.8s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+seat_list_available ✓ [ 100% ] 200 VUs  0m22.6s/2m0s  5000/5000 shared iters

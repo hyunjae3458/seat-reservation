@@ -1,0 +1,67 @@
+{
+  "scenario": "seat-list-available-baseline",
+  "performance_id": 3,
+  "runner_exit_code": 1,
+  "observer_error": "Command '['docker', 'compose', 'exec', '-T', 'postgres', 'sh', '-c', 'exec psql -X -U \"$POSTGRES_USER\" -d seat_load_test -At -v ON_ERROR_STOP=1']' timed out after 15 seconds",
+  "requests": 5000,
+  "unique_indices": 5000,
+  "all_indices_present": true,
+  "outcomes": {
+    "success": 5000
+  },
+  "http_statuses": {
+    "200": 5000
+  },
+  "start_epoch": 1791092024.327,
+  "end_epoch": 1791092046.919,
+  "request_window_seconds": 22.592000007629395,
+  "request_window_rps": 221.3172803785182,
+  "duration_ms": {
+    "count": 5000,
+    "avg": 454.30517948940144,
+    "min": 13.676584,
+    "max": 2963.070418,
+    "p95": 931.3815979500001,
+    "p99": 1528.12496725
+  },
+  "iteration_ms": {
+    "count": 5000,
+    "avg": 892.7865786469968,
+    "min": 39.474083,
+    "max": 3835.650919,
+    "p95": 1798.5251358000003,
+    "p99": 2321.653989580003
+  },
+  "received_bytes_including_setup": 396219228,
+  "http_reqs_including_setup": 5001,
+  "db_seats_identical": true,
+  "db_final": {
+    "total": 1000,
+    "available": 1000,
+    "history": 0,
+    "request_history": 0
+  },
+  "prometheus": {
+    "range_start": 1791092015.0,
+    "range_end": 1791092075.0,
+    "scrape_up_min": 1.0,
+    "connections_active_max": 10.0,
+    "pending_max": 181.0,
+    "acquire_count": 5001.0,
+    "acquire_avg_ms": 369.9230153969207,
+    "usage_count": 5001.0,
+    "usage_avg_ms": 40.90261947610478,
+    "timeout_increase": 0.0,
+    "process_cpu_max_percent": 27.772855750567693,
+    "system_cpu_max_percent": 100.0,
+    "heap_min_mib": 76.38107299804688,
+    "heap_max_mib": 237.7070541381836,
+    "gc_pause_count": 32.0,
+    "gc_pause_total_ms": 288.00000000000006
+  },
+  "db_observation": {
+    "samples": 8,
+    "last_sample": "2026-10-04T05:33:50.673776+00:00",
+    "samples_with_blockers": 0
+  }
+}

@@ -1,0 +1,83 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/hold-cancel-baseline.js
+ web dashboard:
+        output: json (/results/metrics.json)
+
+     scenarios: (100.00%) 1 scenario, 200 max VUs, 2m15s max duration (incl. graceful stop):
+              * cancel: 5000 iterations shared among 200 VUs (maxDuration: 2m0s, gracefulStop: 15s)
+
+
+running (0m00.8s), 200/200 VUs, 1420 complete and 0 interrupted iterations
+cancel   [  28% ] 200 VUs  0m00.8s/2m0s  1420/5000 shared iters
+
+running (0m01.8s), 200/200 VUs, 3450 complete and 0 interrupted iterations
+cancel   [  69% ] 200 VUs  0m01.8s/2m0s  3450/5000 shared iters
+
+running (0m02.6s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+cancel ✓ [ 100% ] 200 VUs  0m02.6s/2m0s  5000/5000 shared iters
+
+running (0m02.6s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+cancel ✓ [ 100% ] 200 VUs  0m02.6s/2m0s  5000/5000 shared iters
+
+running (0m02.6s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+cancel ✓ [ 100% ] 200 VUs  0m02.6s/2m0s  5000/5000 shared iters
+
+
+  █ THRESHOLDS 
+
+    cancel_completed
+    ✓ 'count==5000' count=5000
+
+    cancel_invalid_response
+    ✓ 'rate==0' rate=0.00%
+
+    cancel_technical_failure
+    ✓ 'rate==0' rate=0.00%
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 5000    1946.45579/s
+    checks_succeeded...: 100.00% 5000 out of 5000
+    checks_failed......: 0.00%   0 out of 5000
+
+    ✓ 취소 204 및 빈 본문
+
+    CUSTOM
+    cancel_completed...............: 5000   1946.45579/s
+    cancel_duration................: avg=97.19ms  min=4.05ms med=93.32ms max=337.63ms p(95)=128.2ms  p(99)=190.94ms
+    cancel_invalid_response........: 0.00%  0 out of 5000
+    cancel_technical_failure.......: 0.00%  0 out of 5000
+
+    HTTP
+    http_req_duration..............: avg=97.19ms  min=4.05ms med=93.32ms max=337.63ms p(95)=128.2ms  p(99)=190.94ms
+      { expected_response:true }...: avg=97.19ms  min=4.05ms med=93.32ms max=337.63ms p(95)=128.2ms  p(99)=190.94ms
+    http_req_failed................: 0.00%  0 out of 5000
+    http_reqs......................: 5000   1946.45579/s
+
+    EXECUTION
+    iteration_duration.............: avg=100.44ms min=4.44ms med=95.85ms max=338.04ms p(95)=135.65ms p(99)=194.36ms
+    iterations.....................: 5000   1946.45579/s
+    vus............................: 200    min=200       max=200
+    vus_max........................: 200    min=200       max=200
+
+    NETWORK
+    data_received..................: 270 kB 105 kB/s
+    data_sent......................: 807 kB 314 kB/s
+
+
+
+
+running (0m02.6s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+cancel ✓ [ 100% ] 200 VUs  0m02.6s/2m0s  5000/5000 shared iters

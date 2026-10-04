@@ -1,0 +1,89 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/payment-preparation-baseline.js
+ web dashboard:
+        output: json (/results/metrics.json)
+
+     scenarios: (100.00%) 1 scenario, 200 max VUs, 2m15s max duration (incl. graceful stop):
+              * prepare: 5000 iterations shared among 200 VUs (maxDuration: 2m0s, gracefulStop: 15s)
+
+
+running (0m00.8s), 200/200 VUs, 1228 complete and 0 interrupted iterations
+prepare   [  25% ] 200 VUs  0m00.8s/2m0s  1228/5000 shared iters
+
+running (0m01.8s), 200/200 VUs, 2927 complete and 0 interrupted iterations
+prepare   [  59% ] 200 VUs  0m01.8s/2m0s  2927/5000 shared iters
+
+running (0m02.8s), 200/200 VUs, 4704 complete and 0 interrupted iterations
+prepare   [  94% ] 200 VUs  0m02.8s/2m0s  4704/5000 shared iters
+
+running (0m03.0s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+prepare ✓ [ 100% ] 200 VUs  0m03.0s/2m0s  5000/5000 shared iters
+
+running (0m03.0s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+prepare ✓ [ 100% ] 200 VUs  0m03.0s/2m0s  5000/5000 shared iters
+
+running (0m03.0s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+prepare ✓ [ 100% ] 200 VUs  0m03.0s/2m0s  5000/5000 shared iters
+
+running (0m03.0s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+prepare ✓ [ 100% ] 200 VUs  0m03.0s/2m0s  5000/5000 shared iters
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    payment_preparation_completed
+    ✓ 'count==5000' count=5000
+
+    payment_preparation_invalid_response
+    ✓ 'rate==0' rate=0.00%
+
+    payment_preparation_technical_failure
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 5000    1668.822135/s
+    checks_succeeded...: 100.00% 5000 out of 5000
+    checks_failed......: 0.00%   0 out of 5000
+
+    ✓ 결제 준비 200 및 결제 계약
+
+    CUSTOM
+    payment_preparation_completed...........: 5000   1668.822135/s
+    payment_preparation_duration............: avg=114.83ms min=4.68ms med=112.98ms max=255.47ms p(95)=140.68ms p(99)=220.97ms
+    payment_preparation_invalid_response....: 0.00%  0 out of 5000
+    payment_preparation_technical_failure...: 0.00%  0 out of 5000
+
+    HTTP
+    http_req_duration.......................: avg=114.83ms min=4.68ms med=112.98ms max=255.47ms p(95)=140.68ms p(99)=220.97ms
+      { expected_response:true }............: avg=114.83ms min=4.68ms med=112.98ms max=255.47ms p(95)=140.68ms p(99)=220.97ms
+    http_req_failed.........................: 0.00%  0 out of 5000
+    http_reqs...............................: 5000   1668.822135/s
+
+    EXECUTION
+    iteration_duration......................: avg=117.57ms min=5.28ms med=114.66ms max=291.01ms p(95)=144.44ms p(99)=223.09ms
+    iterations..............................: 5000   1668.822135/s
+    vus.....................................: 200    min=200       max=200
+    vus_max.................................: 200    min=200       max=200
+
+    NETWORK
+    data_received...........................: 785 kB 262 kB/s
+    data_sent...............................: 972 kB 325 kB/s
+
+
+
+
+running (0m03.0s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+prepare ✓ [ 100% ] 200 VUs  0m03.0s/2m0s  5000/5000 shared iters

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="PAY-01 실제 PostgreSQL 결제 이벤트와 정합성 검증" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-10-04T06:53:50.987Z" hostname="HJui-MacBookAir.local" time="4.353">
+  <properties/>
+  <testcase name="설정한 지연 승인 상한의 1마이크로초 전까지 허용하고 상한은 독점 기간을 연장하지 않는다" classname="org.example.seatreservation.payment.PaymentIntegrationTests" time="0.261"/>
+  <testcase name="정확한 만료 시각부터 지연 확정을 허용하되 5분 상한에서는 환불 필요로 처리한다" classname="org.example.seatreservation.payment.PaymentIntegrationTests" time="0.085"/>
+  <system-out><![CDATA[15:53:51.101 [Test worker] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [org.example.seatreservation.payment.PaymentIntegrationTests]: PaymentIntegrationTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+15:53:51.180 [Test worker] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration org.example.seatreservation.SeatReservationApplication for test class org.example.seatreservation.payment.PaymentIntegrationTests
+15:53:51.224 [Test worker] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [org.example.seatreservation.payment.PaymentIntegrationTests]: PaymentIntegrationTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+15:53:51.226 [Test worker] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration org.example.seatreservation.SeatReservationApplication for test class org.example.seatreservation.payment.PaymentIntegrationTests
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.1)
+
+2026-10-04T15:53:51.608+09:00  INFO 91830 --- [seat-reservation] [    Test worker] o.e.s.payment.PaymentIntegrationTests    : Starting PaymentIntegrationTests using Java 17.0.20 with PID 91830 (started by hjkim in /Users/hjkim/Desktop/mailplug_coding_test/seat-reservation)
+2026-10-04T15:53:51.610+09:00  INFO 91830 --- [seat-reservation] [    Test worker] o.e.s.payment.PaymentIntegrationTests    : No active profile set, falling back to 1 default profile: "default"
+2026-10-04T15:53:52.206+09:00  INFO 91830 --- [seat-reservation] [    Test worker] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-10-04T15:53:52.244+09:00  INFO 91830 --- [seat-reservation] [    Test worker] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 31 ms. Found 8 JPA repository interfaces.
+2026-10-04T15:53:52.500+09:00  INFO 91830 --- [seat-reservation] [    Test worker] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-10-04T15:53:52.535+09:00  INFO 91830 --- [seat-reservation] [    Test worker] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.5.Final
+2026-10-04T15:53:52.733+09:00  INFO 91830 --- [seat-reservation] [    Test worker] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-10-04T15:53:52.755+09:00  INFO 91830 --- [seat-reservation] [    Test worker] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-10-04T15:53:52.865+09:00  INFO 91830 --- [seat-reservation] [    Test worker] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@5e66733b
+2026-10-04T15:53:52.866+09:00  INFO 91830 --- [seat-reservation] [    Test worker] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-10-04T15:53:52.910+09:00  INFO 91830 --- [seat-reservation] [    Test worker] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://127.0.0.1:5432/seat_load_test]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 18.6
+	Default catalog/schema: seat_load_test/unknown
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-10-04T15:53:53.421+09:00  INFO 91830 --- [seat-reservation] [    Test worker] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-10-04T15:53:53.425+09:00  INFO 91830 --- [seat-reservation] [    Test worker] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-10-04T15:53:53.823+09:00  INFO 91830 --- [seat-reservation] [    Test worker] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-10-04T15:53:54.468+09:00  WARN 91830 --- [seat-reservation] [    Test worker] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-10-04T15:53:54.847+09:00  INFO 91830 --- [seat-reservation] [    Test worker] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-10-04T15:53:54.848+09:00  INFO 91830 --- [seat-reservation] [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-10-04T15:53:54.852+09:00  INFO 91830 --- [seat-reservation] [    Test worker] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 3 endpoints beneath base path '/actuator'
+2026-10-04T15:53:54.861+09:00  INFO 91830 --- [seat-reservation] [    Test worker] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 12 ms
+2026-10-04T15:53:54.898+09:00  INFO 91830 --- [seat-reservation] [    Test worker] o.e.s.payment.PaymentIntegrationTests    : Started PaymentIntegrationTests in 3.645 seconds (process running for 4.344)
+2026-10-04T15:53:55.362+09:00  INFO 91830 --- [seat-reservation] [    Test worker] j.LocalContainerEntityManagerFactoryBean : Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-10-04T15:53:55.364+09:00  INFO 91830 --- [seat-reservation] [    Test worker] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown initiated...
+2026-10-04T15:53:55.368+09:00  INFO 91830 --- [seat-reservation] [    Test worker] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Shutdown completed.
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -18,14 +18,14 @@ out/
 /*.pdf
 /AGENTS.md
 /docs
-/DECISIONS.md
 
 # Local database files and dumps
 .data/
 *.dump
 
 
-# Submission documents stay local until final submission
-/README.md
-/AI-USAGE.md
-/NOT-DONE.md
+# Submission documents are included; private discussion records remain in /docs
+
+# Curated load-test evidence for submission
+!/reports/evidence/**/requests.log
+!/reports/evidence/**/console.log

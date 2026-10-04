@@ -1,0 +1,273 @@
+{
+  "scope": "Saved evidence, no new test execution",
+  "runs": [
+    {
+      "run": "hold-baseline-20261004-130849-8TQc8p",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "21671cb2917b041bbe67f4bbe4551edd0ef51362a6467debc9b2596f0a1e6c72"
+        },
+        {
+          "file": "console.log",
+          "sha256": "c24ffa721d6faaae7129a77e637d7956dc24248b898b4522f1cbd1c76fe58984"
+        },
+        {
+          "file": "requests.log",
+          "sha256": "a8e58a2ffcfb544889d7f4fd7567b8a50a5befb594c127a98727b9d508a1cf6e"
+        },
+        {
+          "file": "db-verification.json",
+          "sha256": "b19c716a752e6b1137fbb50b113531ab3eedb883d058790e498c81adbc973430"
+        },
+        {
+          "file": "db-preflight.json",
+          "sha256": "7275c78521f7e29f49abd432aa9f27725235d0141a2a5daf9681e030d8869d1d"
+        },
+        {
+          "file": "db-after.json",
+          "sha256": "3fde27eaea8950bcccaa9a52801f9eae8b98a8ce239d9f79d1f07bde9c01a810"
+        },
+        {
+          "file": "prometheus-observed.json",
+          "sha256": "1556b7bffd805212ce22b27cae45f2ef82cabdadce59edfc19b6f333e7bcf9f5"
+        }
+      ]
+    },
+    {
+      "run": "hold-cancel-first-baseline-20261004-151102-IHB9nX",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "5a141393efea725f8abbe563cb0a818e527e53a22e15c2276d9ab4363e12fd2f"
+        },
+        {
+          "file": "runner-exit-code.txt",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        {
+          "file": "console.log",
+          "sha256": "473398335e3af1807e951f33636e3b848b57cf84ff34034b040d0a5373702733"
+        }
+      ]
+    },
+    {
+      "run": "hold-cancel-repeat-baseline-20261004-151329-pYF2LX",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "17dc4778979e74d288d4a670c3cbcb7cbb5aeb72450d4734cf247642b2e56c9f"
+        },
+        {
+          "file": "runner-exit-code.txt",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        {
+          "file": "console.log",
+          "sha256": "154ec26054d11814e656052b940b82db5aaaaacb36d42d4780461cc29fa829cb"
+        }
+      ]
+    },
+    {
+      "run": "hold-replay-rejected-after-release-baseline-20261004-145927-UotdhJ",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "e4803d080a833a95d9e9891521156e059978d5ac7dc759f6fa5371037773835b"
+        },
+        {
+          "file": "console.log",
+          "sha256": "604ffcc7b5e7454da6efd2f8f85a32b8ebe0e075564800a3d6e409ea8699f3be"
+        }
+      ]
+    },
+    {
+      "run": "hold-replay-success-baseline-20261004-145558-VlwP0M",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "c0204551610f13ae15d123ea907c2d60cfa515058fa01a0fc3dd0723e0f9e17b"
+        },
+        {
+          "file": "console.log",
+          "sha256": "1462854949145c8ea394f508862e64a1227dbb1639705be993f8a37f595c2977"
+        }
+      ]
+    },
+    {
+      "run": "mixed-expiry-policy-baseline-20261004-155240-J33QLN",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "3f5744f54521ea09b1d812aa2954ecf6ec7ce8fe319b5679de26af6b922bcdec"
+        },
+        {
+          "file": "verification.json",
+          "sha256": "d69e2c2af768c71b8817c28258485defc32d998f7164e8383bb441415c05a86c"
+        },
+        {
+          "file": "runner-exit-code.txt",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        {
+          "file": "console.log",
+          "sha256": "dad981d8cac047d274da52d7a6d640cb571d94c8593155fc630efbfc73e73713"
+        },
+        {
+          "file": "boundary-junit.xml",
+          "sha256": "a9ef42f5e885b05e0b83196650670246375d7a9da63ba61a531ced577af7755c"
+        }
+      ]
+    },
+    {
+      "run": "payment-approval-first-baseline-20261004-152857-rEkW06",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "25742a092fde9e51bb96829216ffb02ccab398120f6d58adfa279fed13cab2f3"
+        },
+        {
+          "file": "runner-exit-code.txt",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        {
+          "file": "console.log",
+          "sha256": "76015040508d6e58998e4d7f7dde7af4b5fcbfe622f3042189d336ce59d96b28"
+        }
+      ]
+    },
+    {
+      "run": "payment-approval-repeat-baseline-20261004-152950-8ISyVg",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "fe8e6839624f8716172673d2f5db4464d1e5654801aba2b37d9dc5ecf301d6fb"
+        },
+        {
+          "file": "runner-exit-code.txt",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        {
+          "file": "console.log",
+          "sha256": "983b7573c59b9d21664a15e70c415a76af37e3fce8e73c42149c1c7f4e580216"
+        }
+      ]
+    },
+    {
+      "run": "payment-preparation-first-baseline-20261004-152107-bQtBRl",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "23a91387177129d305552055f26138b20900c3c53336cc004908366b79c4d299"
+        },
+        {
+          "file": "runner-exit-code.txt",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        {
+          "file": "console.log",
+          "sha256": "672ea6e80d68e5a12384e26d7c88de4f50375970588ca195a2d32068235bedf8"
+        }
+      ]
+    },
+    {
+      "run": "payment-preparation-repeat-baseline-20261004-152206-zj9f3y",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "e562174f004e4266d8828ce4272c725a5a4239c12f9d6dc039def645e4ec3b67"
+        },
+        {
+          "file": "runner-exit-code.txt",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        {
+          "file": "console.log",
+          "sha256": "8337ae90a4ffb8c0b729ee648299d981ac942d3d9ca48e9f9fc436d039ac8408"
+        }
+      ]
+    },
+    {
+      "run": "provider-cancel-approved-baseline-20261004-153851-vIRbQu",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "da25354ddeb1018d2e4754686a9ee71bf94f80ca9f55d8cad0428a7b991a81f0"
+        },
+        {
+          "file": "runner-exit-code.txt",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        {
+          "file": "console.log",
+          "sha256": "6664be738a311d4d84baab1b72fb568b572cd5b532a7f92649f1a6dcdd93195d"
+        }
+      ]
+    },
+    {
+      "run": "provider-cancel-late-baseline-20261004-154014-kI4wZg",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "470de18e8ee63ff6daed791117d37be834df0ee3ce4f949145f4bcaad5837cb5"
+        },
+        {
+          "file": "runner-exit-code.txt",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        {
+          "file": "console.log",
+          "sha256": "36ec7714815afe14d5dd8fe880e2f9f5d00010a3827c385e68abf007501f2867"
+        }
+      ]
+    },
+    {
+      "run": "provider-cancel-pending-baseline-20261004-153755-5tmrXm",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "d980977e971d855c24ab3c56591bbb85451c7e818ddb48ece5cc772b07f92410"
+        },
+        {
+          "file": "runner-exit-code.txt",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        {
+          "file": "console.log",
+          "sha256": "3943295bda435d3e297ff9f6d5a75c3cfbf22af793d634f8685a2daabb9d9717"
+        }
+      ]
+    },
+    {
+      "run": "provider-cancel-repeat-baseline-20261004-153939-f0Ztme",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "2d049ad5446bd5af6173a3962379a5b30b07ab5704ed1e080e2c603bb32d28c1"
+        },
+        {
+          "file": "runner-exit-code.txt",
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        {
+          "file": "console.log",
+          "sha256": "51cdaadcbc8347644527c8839c24a4579afcc5b755bd0e90e6ebc58d1c680d0d"
+        }
+      ]
+    },
+    {
+      "run": "seat-list-available-baseline-20261004-143342-q5jNU8",
+      "files": [
+        {
+          "file": "verified-analysis.json",
+          "sha256": "83c1b70e3d47e245db0907aebc21a44461965dafb961051395ca1bff89348414"
+        },
+        {
+          "file": "console.log",
+          "sha256": "794bb41b8c27749743093c642ec3d20e19b4231399cbbac4454748e5026c72ea"
+        }
+      ]
+    }
+  ],
+  "test_summary": "test-summary.json"
+}

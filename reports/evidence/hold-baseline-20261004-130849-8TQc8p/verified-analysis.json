@@ -1,0 +1,12 @@
+{
+  "request_count": 5000,
+  "created": 419,
+  "rejected": 4581,
+  "technical_errors": 0,
+  "success_rate_percent": 8.38,
+  "rejection_rate_percent": 91.62,
+  "allocated_seats": 765,
+  "remaining_available_seats": 235,
+  "mismatches": [],
+  "limits": "Stored outcomes compared after run; no claim of exhaustive transient invariant observation."
+}

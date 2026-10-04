@@ -1,0 +1,77 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/provider-cancel-baseline.js
+ web dashboard:
+        output: json (/results/metrics.json)
+
+     scenarios: (100.00%) 1 scenario, 200 max VUs, 2m15s max duration (incl. graceful stop):
+              * provider_cancel: 1000 iterations shared among 200 VUs (maxDuration: 2m0s, gracefulStop: 15s)
+
+
+Init              [  77% ] 154/200 VUs initialized
+provider_cancel   [   0% ]
+
+running (0m00.6s), 200/200 VUs, 342 complete and 0 interrupted iterations
+provider_cancel   [  34% ] 200 VUs  0m00.6s/2m0s  0342/1000 shared iters
+
+running (0m01.6s), 000/200 VUs, 1000 complete and 0 interrupted iterations
+provider_cancel ✓ [ 100% ] 200 VUs  0m01.6s/2m0s  1000/1000 shared iters
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    provider_cancel_completed
+    ✓ 'count==1000' count=1000
+
+    provider_cancel_invalid_response
+    ✓ 'rate==0' rate=0.00%
+
+    provider_cancel_technical_failure
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 1000    633.431902/s
+    checks_succeeded...: 100.00% 1000 out of 1000
+    checks_failed......: 0.00%   0 out of 1000
+
+    ✓ 제공자 취소 이벤트 200 및 결제 계약
+
+    CUSTOM
+    provider_cancel_completed...........: 1000   633.431902/s
+    provider_cancel_duration............: avg=273.86ms min=11.07ms med=275.39ms max=637.68ms p(95)=379.93ms p(99)=389.71ms
+    provider_cancel_invalid_response....: 0.00%  0 out of 1000
+    provider_cancel_technical_failure...: 0.00%  0 out of 1000
+
+    HTTP
+    http_req_duration...................: avg=273.86ms min=11.07ms med=275.39ms max=637.68ms p(95)=379.93ms p(99)=389.71ms
+      { expected_response:true }........: avg=273.86ms min=11.07ms med=275.39ms max=637.68ms p(95)=379.93ms p(99)=389.71ms
+    http_req_failed.....................: 0.00%  0 out of 1000
+    http_reqs...........................: 1000   633.431902/s
+
+    EXECUTION
+    iteration_duration..................: avg=280.88ms min=11.56ms med=278.99ms max=638.1ms  p(95)=381.55ms p(99)=391.59ms
+    iterations..........................: 1000   633.431902/s
+    vus.................................: 200    min=0         max=200
+    vus_max.............................: 200    min=154       max=200
+
+    NETWORK
+    data_received.......................: 242 kB 153 kB/s
+    data_sent...........................: 320 kB 203 kB/s
+
+
+
+
+running (0m01.6s), 000/200 VUs, 1000 complete and 0 interrupted iterations
+provider_cancel ✓ [ 100% ] 200 VUs  0m01.6s/2m0s  1000/1000 shared iters

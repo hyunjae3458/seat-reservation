@@ -1,0 +1,12 @@
+{
+  "observed_at": "2026-10-04T04:09:03.730997+00:00",
+  "database": "seat_load_test",
+  "performance_id": 2,
+  "name": "LOAD-BASELINE-01",
+  "total": 1000,
+  "available": 235,
+  "history": 765,
+  "request_history": 5000,
+  "app_connections": 10,
+  "wrong_db_connections": 0
+}

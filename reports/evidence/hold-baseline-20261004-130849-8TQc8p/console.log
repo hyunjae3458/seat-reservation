@@ -1,0 +1,110 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/hold-baseline.js
+ web dashboard:
+        output: json (/results/metrics.json)
+
+     scenarios: (100.00%) 1 scenario, 200 max VUs, 2m15s max duration (incl. graceful stop):
+              * holds: 5000 iterations shared among 200 VUs (maxDuration: 2m0s, gracefulStop: 15s)
+
+
+running (0m00.9s), 200/200 VUs, 344 complete and 0 interrupted iterations
+holds   [   7% ] 200 VUs  0m00.8s/2m0s  0344/5000 shared iters
+
+running (0m01.9s), 200/200 VUs, 1062 complete and 0 interrupted iterations
+holds   [  21% ] 200 VUs  0m01.8s/2m0s  1062/5000 shared iters
+
+running (0m02.9s), 200/200 VUs, 1910 complete and 0 interrupted iterations
+holds   [  38% ] 200 VUs  0m02.8s/2m0s  1910/5000 shared iters
+
+running (0m03.9s), 200/200 VUs, 2674 complete and 0 interrupted iterations
+holds   [  53% ] 200 VUs  0m03.8s/2m0s  2674/5000 shared iters
+
+running (0m04.9s), 200/200 VUs, 3019 complete and 0 interrupted iterations
+holds   [  60% ] 200 VUs  0m04.8s/2m0s  3019/5000 shared iters
+
+running (0m05.9s), 200/200 VUs, 3418 complete and 0 interrupted iterations
+holds   [  68% ] 200 VUs  0m05.8s/2m0s  3418/5000 shared iters
+
+running (0m06.9s), 200/200 VUs, 3948 complete and 0 interrupted iterations
+holds   [  79% ] 200 VUs  0m06.8s/2m0s  3948/5000 shared iters
+
+running (0m07.9s), 200/200 VUs, 4697 complete and 0 interrupted iterations
+holds   [  94% ] 200 VUs  0m07.8s/2m0s  4697/5000 shared iters
+
+running (0m08.3s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+holds ✓ [ 100% ] 200 VUs  0m08.2s/2m0s  5000/5000 shared iters
+
+running (0m08.3s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+holds ✓ [ 100% ] 200 VUs  0m08.2s/2m0s  5000/5000 shared iters
+
+running (0m08.3s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+holds ✓ [ 100% ] 200 VUs  0m08.2s/2m0s  5000/5000 shared iters
+
+running (0m08.3s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+holds ✓ [ 100% ] 200 VUs  0m08.2s/2m0s  5000/5000 shared iters
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    hold_completed
+    ✓ 'count==5000' count=5000
+
+    hold_technical_failure
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 5001    601.497595/s
+    checks_succeeded...: 100.00% 5001 out of 5001
+    checks_failed......: 0.00%   0 out of 5001
+
+    ✓ 준비 조회: 가용 좌석 1000개
+    ✓ 선점 성공 또는 정상 좌석 경쟁 거절
+
+    CUSTOM
+    hold_completed.................: 5000   601.377319/s
+    hold_created_count.............: 419    50.395419/s
+    hold_created_duration..........: avg=311.89ms min=12.95ms med=277.53ms max=1.09s p(95)=544.97ms p(99)=620.54ms
+    hold_duration..................: avg=320.17ms min=9.89ms  med=268.73ms max=1.09s p(95)=564.87ms p(99)=670.82ms
+    hold_outcomes..................: 5000   601.377319/s
+    hold_rejected_count............: 4581   550.9819/s
+    hold_rejected_duration.........: avg=320.93ms min=9.89ms  med=267.87ms max=1.08s p(95)=565ms    p(99)=674.47ms
+    hold_server_error_count........: 0      0/s
+    hold_technical_failure.........: 0.00%  0 out of 5000
+    hold_temporary_error_count.....: 0      0/s
+    hold_transport_error_count.....: 0      0/s
+    hold_unexpected_count..........: 0      0/s
+
+    HTTP
+    http_req_duration..............: avg=320.12ms min=9.89ms  med=268.66ms max=1.09s p(95)=564.87ms p(99)=670.79ms
+      { expected_response:true }...: avg=320.12ms min=9.89ms  med=268.66ms max=1.09s p(95)=564.87ms p(99)=670.79ms
+    http_req_failed................: 0.00%  0 out of 5001
+    http_reqs......................: 5001   601.497595/s
+
+    EXECUTION
+    iteration_duration.............: avg=322.82ms min=11.02ms med=270.34ms max=1.09s p(95)=566.33ms p(99)=672.27ms
+    iterations.....................: 5000   601.377319/s
+    vus............................: 200    min=200       max=200
+    vus_max........................: 200    min=200       max=200
+
+    NETWORK
+    data_received..................: 1.2 MB 142 kB/s
+    data_sent......................: 1.5 MB 182 kB/s
+
+
+
+
+running (0m08.3s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+holds ✓ [ 100% ] 200 VUs  0m08.2s/2m0s  5000/5000 shared iters

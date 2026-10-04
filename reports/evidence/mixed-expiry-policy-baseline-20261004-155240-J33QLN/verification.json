@@ -1,0 +1,28 @@
+{
+  "cases": 400,
+  "http_requests": 780,
+  "outcomes": {
+    "user-cancel-vs-approve:HOLD_CONFIRMED:None": 10,
+    "user-cancel-vs-approve:FOLLOW_UP_REQUIRED:USER_CANCELLED": 90,
+    "provider-cancel-vs-approve:HOLD_CONFIRMED:None": 54,
+    "provider-cancel-vs-approve:NO_CHANGE:ALREADY_CANCELLED": 46,
+    "reclaim-vs-approve:FOLLOW_UP_REQUIRED:SEAT_UNAVAILABLE": 95,
+    "reclaim-vs-approve:HOLD_CONFIRMED:LATE_CONFIRMATION": 5,
+    "late-available:HOLD_CONFIRMED:LATE_CONFIRMATION": 20,
+    "window-exceeded:FOLLOW_UP_REQUIRED:LATE_APPROVAL_WINDOW_EXCEEDED": 20,
+    "partial-occupied:FOLLOW_UP_REQUIRED:SEAT_UNAVAILABLE": 20,
+    "refund-sticky:FOLLOW_UP_REQUIRED:SEAT_UNAVAILABLE": 20,
+    "user-cancelled:FOLLOW_UP_REQUIRED:USER_CANCELLED": 20
+  },
+  "events": 560,
+  "followups": {
+    "REQUIRED": 225,
+    "COMPLETED": 40
+  },
+  "seats": {
+    "SOLD": 70,
+    "AVAILABLE": 520,
+    "HELD": 210
+  },
+  "passed": true
+}

@@ -1,0 +1,74 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/payment-preparation-baseline.js
+ web dashboard:
+        output: json (/results/metrics.json)
+
+     scenarios: (100.00%) 1 scenario, 200 max VUs, 2m15s max duration (incl. graceful stop):
+              * prepare: 1000 iterations shared among 200 VUs (maxDuration: 2m0s, gracefulStop: 15s)
+
+
+running (0m00.4s), 200/200 VUs, 39 complete and 0 interrupted iterations
+prepare   [   4% ] 200 VUs  0m00.4s/2m0s  0039/1000 shared iters
+
+running (0m01.4s), 200/200 VUs, 724 complete and 0 interrupted iterations
+prepare   [  72% ] 200 VUs  0m01.4s/2m0s  0724/1000 shared iters
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    payment_preparation_completed
+    ✓ 'count==1000' count=1000
+
+    payment_preparation_invalid_response
+    ✓ 'rate==0' rate=0.00%
+
+    payment_preparation_technical_failure
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 1000    625.346937/s
+    checks_succeeded...: 100.00% 1000 out of 1000
+    checks_failed......: 0.00%   0 out of 1000
+
+    ✓ 결제 준비 200 및 결제 계약
+
+    CUSTOM
+    payment_preparation_completed...........: 1000   625.346937/s
+    payment_preparation_duration............: avg=293.92ms min=6.68ms med=182.51ms max=994.33ms p(95)=762.72ms p(99)=931.3ms 
+    payment_preparation_invalid_response....: 0.00%  0 out of 1000
+    payment_preparation_technical_failure...: 0.00%  0 out of 1000
+
+    HTTP
+    http_req_duration.......................: avg=293.92ms min=6.68ms med=182.51ms max=994.33ms p(95)=762.72ms p(99)=931.3ms 
+      { expected_response:true }............: avg=293.92ms min=6.68ms med=182.51ms max=994.33ms p(95)=762.72ms p(99)=931.3ms 
+    http_req_failed.........................: 0.00%  0 out of 1000
+    http_reqs...............................: 1000   625.346937/s
+
+    EXECUTION
+    iteration_duration......................: avg=301.13ms min=7.13ms med=183.58ms max=1.03s    p(95)=800.28ms p(99)=952.84ms
+    iterations..............................: 1000   625.346937/s
+    vus.....................................: 200    min=200       max=200
+    vus_max.................................: 200    min=200       max=200
+
+    NETWORK
+    data_received...........................: 156 kB 98 kB/s
+    data_sent...............................: 194 kB 121 kB/s
+
+
+
+
+running (0m01.6s), 000/200 VUs, 1000 complete and 0 interrupted iterations
+prepare ✓ [ 100% ] 200 VUs  0m01.6s/2m0s  1000/1000 shared iters

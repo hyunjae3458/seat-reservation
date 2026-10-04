@@ -1,0 +1,61 @@
+{
+  "scope": "Previously saved full execution; not a rerun",
+  "suites": [
+    {
+      "source_file": "TEST-org.example.seatreservation.DatabaseSchemaTests.xml",
+      "source_sha256": "634517290d38484241e195db1f297c5043eaf585a56cdf5250a654b865694bca",
+      "suite": "기본 스키마와 데이터 제약조건 검증",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp": "2026-10-04T01:37:38.905Z"
+    },
+    {
+      "source_file": "TEST-org.example.seatreservation.SeatReservationApplicationTests.xml",
+      "source_sha256": "eb4d9eeb82beeecf28460478463dcef7725a8a23a26bf8b67658e554df5cf7c9",
+      "suite": "PostgreSQL 연결 검증",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp": "2026-10-04T01:37:42.691Z"
+    },
+    {
+      "source_file": "TEST-org.example.seatreservation.hold.HoldIntegrationTests.xml",
+      "source_sha256": "db527567fad2f27a5075b823a35cf095a9c3375e9d1cf44ed84b7ee43d37eab4",
+      "suite": "HOLD-01·02 실제 PostgreSQL 선점 API와 동시성 검증",
+      "tests": 36,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp": "2026-10-04T01:37:42.704Z"
+    },
+    {
+      "source_file": "TEST-org.example.seatreservation.payment.PaymentIntegrationTests.xml",
+      "source_sha256": "4e169cc91d237aca9af2a99e401e065edffde4ab6aeb9ebffdb094e4348e91c2",
+      "suite": "PAY-01 실제 PostgreSQL 결제 이벤트와 정합성 검증",
+      "tests": 34,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp": "2026-10-04T01:37:52.288Z"
+    },
+    {
+      "source_file": "TEST-org.example.seatreservation.verification.PackagedApplicationTests.xml",
+      "source_sha256": "91f88b9b6f62942149096699671aa66ef693df7aca8377aace5ac55246af96fc",
+      "suite": "VERIFY-01 실제 JAR 실행과 재시작 후 HTTP 재현",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "timestamp": "2026-10-04T01:37:54.255Z"
+    }
+  ],
+  "totals": {
+    "tests": 93,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

@@ -1,0 +1,87 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: /scripts/hold-replay-baseline.js
+ web dashboard:
+        output: json (/results/metrics.json)
+
+     scenarios: (100.00%) 1 scenario, 200 max VUs, 2m15s max duration (incl. graceful stop):
+              * replay: 5000 iterations shared among 200 VUs (maxDuration: 2m0s, gracefulStop: 15s)
+
+
+running (0m00.8s), 200/200 VUs, 1172 complete and 0 interrupted iterations
+replay   [  23% ] 200 VUs  0m00.8s/2m0s  1172/5000 shared iters
+
+running (0m01.8s), 200/200 VUs, 2949 complete and 0 interrupted iterations
+replay   [  59% ] 200 VUs  0m01.8s/2m0s  2949/5000 shared iters
+
+running (0m02.8s), 200/200 VUs, 4790 complete and 0 interrupted iterations
+replay   [  96% ] 200 VUs  0m02.8s/2m0s  4790/5000 shared iters
+
+running (0m02.9s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+replay ✓ [ 100% ] 200 VUs  0m02.9s/2m0s  5000/5000 shared iters
+
+running (0m02.9s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+replay ✓ [ 100% ] 200 VUs  0m02.9s/2m0s  5000/5000 shared iters
+
+running (0m02.9s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+replay ✓ [ 100% ] 200 VUs  0m02.9s/2m0s  5000/5000 shared iters
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    replay_completed
+    ✓ 'count==5000' count=5000
+
+    replay_invalid_response
+    ✓ 'rate==0' rate=0.00%
+
+    replay_technical_failure
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 5000    1700.990239/s
+    checks_succeeded...: 100.00% 5000 out of 5000
+    checks_failed......: 0.00%   0 out of 5000
+
+    ✓ 기존 요청 결과 보존
+
+    CUSTOM
+    replay_completed...............: 5000   1700.990239/s
+    replay_correct_count...........: 5000   1700.990239/s
+    replay_duration................: avg=112.01ms min=4.47ms med=109.61ms max=350.03ms p(95)=143.18ms p(99)=227.91ms
+    replay_invalid_response........: 0.00%  0 out of 5000
+    replay_technical_failure.......: 0.00%  0 out of 5000
+
+    HTTP
+    http_req_duration..............: avg=112.01ms min=4.47ms med=109.61ms max=350.03ms p(95)=143.18ms p(99)=227.91ms
+      { expected_response:true }...: avg=112.01ms min=4.47ms med=109.61ms max=350.03ms p(95)=143.18ms p(99)=227.91ms
+    http_req_failed................: 0.00%  0 out of 5000
+    http_reqs......................: 5000   1700.990239/s
+
+    EXECUTION
+    iteration_duration.............: avg=114.95ms min=4.94ms med=111.18ms max=350.45ms p(95)=148.4ms  p(99)=228.82ms
+    iterations.....................: 5000   1700.990239/s
+    vus............................: 200    min=200       max=200
+    vus_max........................: 200    min=200       max=200
+
+    NETWORK
+    data_received..................: 1.1 MB 373 kB/s
+    data_sent......................: 1.8 MB 605 kB/s
+
+
+
+
+running (0m02.9s), 000/200 VUs, 5000 complete and 0 interrupted iterations
+replay ✓ [ 100% ] 200 VUs  0m02.9s/2m0s  5000/5000 shared iters
