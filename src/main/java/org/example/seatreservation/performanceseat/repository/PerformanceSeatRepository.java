@@ -8,7 +8,7 @@ import org.example.seatreservation.performanceseat.entity.PerformanceSeat;
 
 /** 좌석의 기본 CRUD와 조회·잠금 쿼리를 선언한다. 트랜잭션 범위는 서비스에서 관리한다. */
 public interface PerformanceSeatRepository extends JpaRepository<PerformanceSeat, Long> {
-    /** 대상 좌석만 ID 오름차순으로 잠그며 이전 소유 선점 행은 잠그지 않는다. */
+    /** 대상 좌석만 ID 오름차순으로 잠그며 좌석을 이전에 소유했던 선점 행은 잠그지 않는다. */
     @Query(value = "SELECT * FROM performance_seat WHERE id IN (:ids) ORDER BY id FOR UPDATE", nativeQuery = true)
     List<PerformanceSeat> lockSeats(@Param("ids") List<Long> ids);
 

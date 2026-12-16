@@ -13,6 +13,7 @@ import org.example.seatreservation.common.exception.ErrorCode;
 public class HoldRequest {
     @EmbeddedId
     private HoldRequestId id;
+    // java에서는 문자열로 저장하고, db에서는 json으로 저장
     @Column(name = "request_payload", nullable = false, columnDefinition = "json")
     @ColumnTransformer(write = "cast(? as json)")
     private String requestPayload;

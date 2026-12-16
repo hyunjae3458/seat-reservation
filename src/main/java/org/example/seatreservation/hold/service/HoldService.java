@@ -47,27 +47,42 @@ public class HoldService {
     /** 입력 검증 후 요청 키·좌석 잠금을 확보하여 전체 선점 또는 업무 거절을 커밋한다. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public HoldResult create(String userId, String key, CreateHoldRequest input) {
+        // 유저 식별키 검증
         validateIdentity(userId);
+        // 멱등성 키 검증
         validateIdentity(key);
+        // 선점 좌석 정렬 및 검증
         HoldRequestPayload payload = normalize(input);
+        // 락 획득 대기 시간 설정
         databaseOperations.setLockWait(holdProperties.getLockWait().toMillis());
+        // 동시에 같은 키로 요청시 처리 판별 (최초 처리인지, 중복인지 처리)
         boolean claimed = holdRequestRepository.claim(userId, key, objectMapper.writeValueAsString(payload)) == 1;
+        // 존재하는 요청인지 확인
         HoldRequest request = holdRequestRepository.findById(new HoldRequestId(userId, key))
                 .orElseThrow(() -> new ApiException(ErrorCode.INTERNAL_ERROR));
+        // 멱등성으로 인해 결과 재반환이면 replay객체 반환
         if (!claimed) return replay(request, payload);
+        // 공연의 id가 존재하지 않다면 업무상 거절
         if (!performanceRepository.existsById(payload.performanceId())) {
             return reject(request, ErrorCode.PERFORMANCE_NOT_FOUND, databaseOperations.now());
         }
+
+        // 선점 좌석들의 행을 잠금
         List<PerformanceSeat> locked = performanceSeatRepository.lockSeats(payload.seatIds());
+        // 모든 좌석들의 잠금행을 얻은 시점의 데이터베이스 시간을 기록
         Instant now = databaseOperations.now();
+        // 행 잠금을 얻은 좌석들의 개수와 요청의 좌석 검증
         if (locked.size() != payload.seatIds().size()) return reject(request, ErrorCode.SEAT_NOT_FOUND, now);
         if (locked.stream().anyMatch(seat -> seat.getPerformance().getId() != payload.performanceId())) {
             return reject(request, ErrorCode.SEAT_PERFORMANCE_MISMATCH, now);
         }
+        // 잠금행을 얻은 좌석들의 가용성 판단
         for (PerformanceSeat seat : locked) {
             if (!available(seat, now)) return reject(request, ErrorCode.SEAT_UNAVAILABLE, now);
         }
+        // 선점 만료시간을 설정하고 선점 정보 저장
         SeatHold hold = holdRepository.save(new SeatHold(userId, now, now.plus(holdProperties.getHoldDuration())));
+        // 선점과 좌석들의 관계 테이블도 추가
         for (PerformanceSeat seat : locked) {
             holdSeatRepository.save(new HoldSeat(hold, seat));
             seat.assignTo(hold);
@@ -79,11 +94,14 @@ public class HoldService {
 
     /** 같은 키의 저장 내용을 비교하고 최초 결과 또는 기존 선점의 현재 상태를 재사용한다. */
     private HoldResult replay(HoldRequest request, HoldRequestPayload payload) {
+        // json문자열을 HoldRequestPayload객체로 변환
         HoldRequestPayload saved = objectMapper.readValue(request.getRequestPayload(), HoldRequestPayload.class);
+        // 멱등성으로 최초 요청과 현재 요청을 비교했을때 내용이 같은지 검증
         if (saved.performanceId() != payload.performanceId()
                 || !saved.seatIds().stream().sorted().toList().equals(payload.seatIds())) {
             return HoldResult.rejected(ErrorCode.IDEMPOTENCY_KEY_REUSED);
         }
+        // 선점 요청에 대한 결과 반환
         return switch (request.getStatus()) {
             case SUCCEEDED -> HoldResult.success(response(request.getHold(), payload, databaseOperations.now()), true);
             case REJECTED -> HoldResult.rejected(request.getRejectionCode());
@@ -93,16 +111,22 @@ public class HoldService {
 
     /** 잠긴 좌석의 소유 관계와 만료를 확인하며 이전 선점에는 변경 잠금을 걸지 않는다. */
     private boolean available(PerformanceSeat seat, Instant now) {
+        // 이미 팔린 좌석이라면 false
         if (seat.getStatus() == SeatStatus.SOLD) return false;
         SeatHold owner = seat.getCurrentHold();
+        // 현재 좌석이 가용가능하다면
         if (seat.getStatus() == SeatStatus.AVAILABLE) {
+            // 소유자가 있다면 데이터 불일치 오류
             if (owner != null) throw new ApiException(ErrorCode.INTERNAL_ERROR);
+            // 가용가능 반환
             return true;
         }
+        // 선점이 되어있는 상태라면 소유 선점의 검증을 함.
         if (owner == null || !holdSeatRepository.existsById(new HoldSeatId(owner.getId(), seat.getId()))
                 || owner.getStatus() == HoldStatus.CONFIRMED) {
             throw new ApiException(ErrorCode.INTERNAL_ERROR);
         }
+        // 만료된 선점인지 아닌지 판별후 결과 반환 (만료되면 가능)
         return !now.isBefore(owner.getExpiresAt());
     }
 
